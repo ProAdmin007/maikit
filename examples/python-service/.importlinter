@@ -1,0 +1,18 @@
+[importlinter]
+root_package = inventory
+
+[importlinter:contract:layers]
+name = Layers api > service > domain, see ADR-0002 (fix: move the call up a layer or invert it with a Protocol)
+type = layers
+layers =
+    inventory.api
+    inventory.service
+    inventory.domain
+
+[importlinter:contract:domain-independent]
+name = Domain must not import infrastructure, see ADR-0002 (fix: define a Protocol in inventory.domain and implement it in inventory.infrastructure)
+type = forbidden
+source_modules =
+    inventory.domain
+forbidden_modules =
+    inventory.infrastructure

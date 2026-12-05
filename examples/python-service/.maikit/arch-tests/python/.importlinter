@@ -1,0 +1,18 @@
+[importlinter]
+root_package = shop
+
+[importlinter:contract:layers]
+name = Layers api > service > domain (fix: move the call up a layer or invert it with an interface; see the architecture ADR)
+type = layers
+layers =
+    shop.api
+    shop.service
+    shop.domain
+
+[importlinter:contract:domain-independent]
+name = Domain must not import infrastructure (fix: define a Protocol in shop.domain and implement it in shop.infrastructure)
+type = forbidden
+source_modules =
+    shop.domain
+forbidden_modules =
+    shop.infrastructure

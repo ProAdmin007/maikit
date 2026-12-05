@@ -1,0 +1,35 @@
+# maikit configuration: the single source of truth for commands and thresholds (ADR-0004).
+# Claude Code hooks, pre-commit and CI run these commands; AGENTS.md must name the
+# format/lint/test/arch commands verbatim (check-agents-md). Empty commands are skipped.
+
+[commands]
+setup = "npm ci"
+format = "npx --no-install prettier --write ."
+lint = "npx --no-install tsc --noEmit"
+test = "npm test"
+test_fast = "npm test"   # run by the Claude Code Stop hook; keep it under a minute
+arch = "npx --no-install depcruise src --config .dependency-cruiser.cjs --output-type err-long"
+
+# Run on every edited file by the PostToolUse hook and on staged files by pre-commit.
+[[on_edit]]
+pattern = "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+run = ["npx --no-install prettier --write {file}"]
+
+
+[agents_md]
+max_lines = 80
+
+[duplication]
+paths = ["."]
+max_percentage = 3.0
+# ignore = ["generated/**"]
+
+[error_masking]
+paths = ["."]
+# exclude = ["tests/fixtures/**"]
+
+[spec_links]
+quick_path_max_lines = 100
+
+[hooks]
+protected_branches = ["main", "master"]

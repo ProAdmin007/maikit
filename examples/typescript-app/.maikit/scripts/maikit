@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# maikit command-line entry point. Run `maikit help` for the commands.
+set -euo pipefail
+# shellcheck source=scripts/_lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
+maikit_exec "$@"

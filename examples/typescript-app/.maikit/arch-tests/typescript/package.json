@@ -1,0 +1,12 @@
+{
+  "name": "maikit-arch-tests-typescript",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "arch": "depcruise src --config .dependency-cruiser.cjs --output-type err-long"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.0",
+    "typescript": "6.0.3"
+  }
+}

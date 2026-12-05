@@ -1,0 +1,45 @@
+# maikit quality gates (layer 4). One-time setup:
+#   pip install pre-commit==4.7.0 && pre-commit install
+# CI runs the same hooks with `pre-commit run --all-files`.
+default_install_hook_types: [pre-commit, commit-msg]
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: maikit-on-edit
+        name: maikit format + lint (on_edit commands)
+        entry: .maikit/scripts/maikit on-edit
+        language: system
+        types: [file]
+      - id: maikit-agents-md
+        name: maikit AGENTS.md (length, sections, links, sync)
+        entry: .maikit/scripts/check-agents-md.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: maikit-adr
+        name: maikit ADRs (status, successors, numbering)
+        entry: .maikit/scripts/check-adr.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: maikit-error-masking
+        name: maikit error masking (empty catch/except)
+        entry: .maikit/scripts/check-error-masking.sh
+        language: system
+        types_or: [python, javascript, jsx, ts, tsx, java, c#, kotlin, scala, go, php, swift, dart]
+      - id: maikit-duplication
+        name: maikit duplication (jscpd)
+        entry: .maikit/scripts/check-duplication.sh
+        language: node
+        additional_dependencies: [jscpd@5.4.3]
+        pass_filenames: false
+        types: [text]
+      - id: maikit-spec-links
+        name: maikit spec/ADR link in commit message
+        entry: .maikit/scripts/check-spec-links.sh
+        language: system
+        stages: [commit-msg]

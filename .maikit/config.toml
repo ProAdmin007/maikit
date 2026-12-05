@@ -3,11 +3,11 @@
 
 [commands]
 setup = "python -m pip install -r requirements-dev.txt && npm ci"
-format = "ruff format scripts tests"
-lint = "ruff check scripts tests && shellcheck install.sh scripts/maikit scripts/*.sh"
+format = "ruff format scripts/lib tests"
+lint = "ruff check scripts/lib tests && shellcheck install.sh scripts/maikit scripts/*.sh"
 test = "python -m pytest -q"
 test_fast = "python -m pytest -q -x -m 'not slow'"
-arch = "lint-imports"
+arch = "PYTHONPATH=scripts/lib lint-imports"
 
 [[on_edit]]
 pattern = "*.py"

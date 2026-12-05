@@ -1,0 +1,10 @@
+[importlinter]
+root_package = maikit
+
+[importlinter:contract:layers]
+name = cli on top, then hooks, then independent checks, core at the bottom
+type = layers
+layers =
+    maikit.cli
+    maikit.specs
+    maikit.core

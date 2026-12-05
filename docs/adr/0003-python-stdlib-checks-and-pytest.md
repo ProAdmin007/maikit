@@ -12,7 +12,7 @@ pre-commit, which the kit relies on, already requires Python.
 
 ## Decision
 
-- Check logic is one Python package, `scripts/maikit/`, using only the standard
+- Check logic is one Python package, `scripts/lib/maikit/`, using only the standard
   library, Python 3.11 or newer (for `tomllib`). No third-party runtime dependencies.
 - Every user-facing entry point is a small bash script (`check-*.sh`, `maikit`) with
   `set -euo pipefail` that locates a suitable Python and delegates to the package.

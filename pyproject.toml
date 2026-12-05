@@ -1,0 +1,17 @@
+# Tool configuration for developing maikit. maikit itself is not a Python package
+# to install: it is copied into target repositories by install.sh (ADR-0002).
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs external tools or a full install; skipped by the Stop hook"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["scripts/lib", "tests"]
+extend-exclude = ["examples", "arch-tests", "templates"]
+
+[tool.ruff.lint]
+# S110 (try/except/pass) and BLE (blind except) catch error masking in Python early.
+select = ["E", "F", "W", "I", "B", "UP", "S110", "BLE"]

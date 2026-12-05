@@ -8,15 +8,15 @@ Principles: [specs/constitution.md](specs/constitution.md).
 Run from the repository root with the virtualenv active.
 
 - Setup: `python -m pip install -r requirements-dev.txt && npm ci`
-- Format: `ruff format scripts tests`
-- Lint: `ruff check scripts tests && shellcheck install.sh scripts/maikit scripts/*.sh`
+- Format: `ruff format scripts/lib tests`
+- Lint: `ruff check scripts/lib tests && shellcheck install.sh scripts/maikit scripts/*.sh`
 - Test: `python -m pytest -q`
-- Architecture: `lint-imports`
+- Architecture: `PYTHONPATH=scripts/lib lint-imports`
 - All checks on this repo: `pre-commit run --all-files`
 
 ## Forbidden patterns
 
-- Third-party imports in `scripts/maikit/` (standard library only, ADR-0003).
+- Third-party imports in `scripts/lib/maikit/` (standard library only, ADR-0003).
 - `maikit.core` importing any check module; check modules importing each other
   (enforced by `lint-imports`, contract in `.importlinter`).
 - Bash without `set -euo pipefail`; `curl`/`wget` in hooks or installer.

@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import argparse
 import ast
+import json
 import re
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 from maikit.core import Report, find_root, is_excluded, list_files, load_config, read_text
@@ -65,17 +68,30 @@ def _allowed(lines: list[str], first: int, last: int) -> str | None:
     return None
 
 
-def _report(rel, lines, first, last, problem, comment, report) -> None:
+@dataclass
+class Finding:
+    rel: str
+    line: int
+    problem: str
+    snippet: str
+    fix: str
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        """Line-independent fingerprint, so a baseline survives code moving around."""
+        return (self.rel, self.problem, self.snippet)
+
+
+def _report(rel, lines, first, last, problem, comment, out: list[Finding]) -> None:
     state = _allowed(lines, first, last)
     if state == "ok":
         return
-    if state == "noreason":
-        report.error(
-            f"{rel}:{first}", f"'{MARKER}' without a reason.", f"Add the reason after the marker: `{MARKER} <why>`."
-        )
-        return
     snippet = " ".join(lines[first - 1].split())[:70] if first - 1 < len(lines) else ""
-    report.error(f"{rel}:{first}", f"{problem}: `{snippet}`", _fix(comment))
+    if state == "noreason":
+        fix = f"Add the reason after the marker: `{MARKER} <why>`."
+        out.append(Finding(rel, first, f"'{MARKER}' without a reason", snippet, fix))
+        return
+    out.append(Finding(rel, first, problem, snippet, _fix(comment)))
 
 
 def _is_empty_body(body: list[ast.stmt]) -> bool:
@@ -89,7 +105,7 @@ def _is_empty_body(body: list[ast.stmt]) -> bool:
     return True
 
 
-def _check_python(rel: str, text: str, report: Report) -> bool:
+def _check_python(rel: str, text: str, report: list[Finding]) -> bool:
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError):
@@ -111,7 +127,7 @@ def _check_python(rel: str, text: str, report: Report) -> bool:
     return True
 
 
-def _check_patterns(rel: str, text: str, kind: str, report: Report) -> None:
+def _check_patterns(rel: str, text: str, kind: str, report: list[Finding]) -> None:
     lines = text.splitlines()
     for pattern, problem in PATTERNS[kind]:
         for match in pattern.finditer(text):
@@ -126,7 +142,7 @@ def supported(rel: str) -> bool:
     return suffix in C_LIKE or suffix in (".py", ".go")
 
 
-def check_file(root: Path, rel: str, report: Report) -> bool:
+def check_file(root: Path, rel: str, report: list[Finding]) -> bool:
     """Returns False when the file could not be parsed (and was skipped)."""
     suffix = Path(rel).suffix.lower()
     text = read_text(root / rel)
@@ -138,17 +154,44 @@ def check_file(root: Path, rel: str, report: Report) -> bool:
     return True
 
 
+def _load_baseline(root: Path, rel: str, report: Report) -> Counter:
+    path = root / rel
+    if not path.is_file():
+        return Counter()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return Counter({(f["file"], f["problem"], f["code"]): int(f["count"]) for f in data["findings"]})
+    except (ValueError, KeyError, TypeError) as exc:
+        report.error(rel, f"unreadable baseline ({exc}).", "Regenerate it: check-error-masking.sh --update-baseline")
+        return Counter()
+
+
+def _write_baseline(root: Path, rel: str, findings: list[Finding]) -> None:
+    counts = Counter(f.key for f in findings)
+    entries = [{"file": k[0], "problem": k[1], "code": k[2], "count": n} for k, n in sorted(counts.items())]
+    data = {"version": 1, "tool": "maikit check-error-masking", "findings": entries}
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="check-error-masking", description="Find empty catch/except blocks and swallowed errors."
     )
     parser.add_argument("files", nargs="*", help="files to check (default: all files under [error_masking] paths)")
+    parser.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="record all current findings in the baseline file; only new findings fail afterwards",
+    )
     args = parser.parse_args(argv)
     root = find_root()
     cfg = load_config(root)
     opts = cfg["error_masking"]
     exclude = cfg["exclude"] + opts["exclude"]
-    if args.files:
+    partial = bool(args.files) and not args.update_baseline
+    if partial:
         files = []
         for name in args.files:
             path = Path(name).resolve()
@@ -161,9 +204,32 @@ def main(argv: list[str]) -> int:
     else:
         files = list_files(root, opts["paths"], exclude)
     files = [rel for rel in files if supported(rel)]
+    findings: list[Finding] = []
+    skipped = [rel for rel in files if not check_file(root, rel, findings)]
+    baseline_rel = opts["baseline"]
+    if args.update_baseline:
+        _write_baseline(root, baseline_rel, findings)
+        print(
+            f"maikit check-error-masking: wrote {len(findings)} finding(s) to {baseline_rel}.\n"
+            "Commit it. From now on only new findings fail; fix old ones over time and run\n"
+            "--update-baseline again to shrink the file."
+        )
+        return 0
     report = Report("check-error-masking")
-    skipped = [rel for rel in files if not check_file(root, rel, report)]
+    budget = _load_baseline(root, baseline_rel, report)
+    baselined = 0
+    for finding in findings:
+        if budget[finding.key] > 0:
+            budget[finding.key] -= 1
+            baselined += 1
+            continue
+        report.error(f"{finding.rel}:{finding.line}", f"{finding.problem}: `{finding.snippet}`", finding.fix)
     note = f"{len(files)} source file(s)"
+    if baselined:
+        note += f"; {baselined} known finding(s) in {baseline_rel} ignored"
+    stale = sum(n for n in budget.values() if n > 0)
+    if stale and not partial:
+        note += f"; {stale} baselined finding(s) fixed, run --update-baseline to remove them"
     if skipped:
         note += f"; {len(skipped)} with syntax errors skipped: {', '.join(skipped[:3])}"
     return report.finish(note)

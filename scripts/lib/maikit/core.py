@@ -108,6 +108,7 @@ DEFAULTS: dict = {
     "error_masking": {
         "paths": ["."],
         "exclude": [],
+        "baseline": ".maikit/error-masking-baseline.json",
     },
     "hooks": {
         "protected_branches": ["main", "master"],

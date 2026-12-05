@@ -52,8 +52,7 @@ happen is a deterministic check, and all checks read their commands from one fil
 - **Claude Code hooks**: after every edit, format and lint that file (blocking with the tool
   output on failure); before stopping, run the fast tests (blocking once if they fail);
   before a Bash command (also inside `bash -c`, `eval` and `$(...)`), block destructive commands
-  and ask the human before commands that
-  discard local work.
+  and ask the human before commands that discard local work.
 - **pre-commit**: gitleaks, format and lint, `check-agents-md`, `check-adr`,
   `check-error-masking`, `check-duplication`, and `check-spec-links` on the commit message.
 - **CI**: everything again plus lint, tests and architecture tests, so tools without hooks

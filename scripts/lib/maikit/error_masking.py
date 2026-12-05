@@ -121,11 +121,14 @@ def _check_patterns(rel: str, text: str, kind: str, report: Report) -> None:
             _report(rel, lines, first, last, problem, "//", report)
 
 
+def supported(rel: str) -> bool:
+    suffix = Path(rel).suffix.lower()
+    return suffix in C_LIKE or suffix in (".py", ".go")
+
+
 def check_file(root: Path, rel: str, report: Report) -> bool:
     """Returns False when the file could not be parsed (and was skipped)."""
     suffix = Path(rel).suffix.lower()
-    if suffix not in C_LIKE and suffix not in (".py", ".go"):
-        return True
     text = read_text(root / rel)
     if text is None:
         return True
@@ -157,9 +160,10 @@ def main(argv: list[str]) -> int:
                 files.append(rel)
     else:
         files = list_files(root, opts["paths"], exclude)
+    files = [rel for rel in files if supported(rel)]
     report = Report("check-error-masking")
     skipped = [rel for rel in files if not check_file(root, rel, report)]
-    note = f"{len(files)} file(s)"
+    note = f"{len(files)} source file(s)"
     if skipped:
         note += f"; {len(skipped)} with syntax errors skipped: {', '.join(skipped[:3])}"
     return report.finish(note)

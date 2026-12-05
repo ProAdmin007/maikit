@@ -22,5 +22,6 @@ not collide with what a team already has.
 ## Consequences
 
 - Removing the kit is: delete `.maikit/` and the few well-known files.
-- Upgrading means re-running `install.sh --force` for `.maikit/scripts/` only;
-  team-owned files (AGENTS.md, specs, ADRs) are never overwritten without `--force`.
+- The installer never overwrites a file without `--force`; it writes `<file>.kit-new`
+  instead. Upgrading the kit therefore means: delete `.maikit/scripts/` and re-run
+  `install.sh`, then merge any `.kit-new` files by hand.

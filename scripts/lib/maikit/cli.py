@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from maikit import __version__, adr, agents_md, duplication, error_masking, spec_links, specs
+from maikit import __version__, adr, agents_md, commands, duplication, error_masking, hooks, spec_links, specs
 from maikit.core import ConfigError
 
 USAGE = """usage: maikit <command> [args]
@@ -17,6 +17,9 @@ commands:
   check error-masking [files]         empty catch/except blocks and swallowed errors
   check duplication                   duplicated code above the threshold (jscpd)
   adr new "<title>" [--supersedes N]  create a proposed ADR with the next number
+  run <name>...                       run commands from .maikit/config.toml (lint, test, arch, ...)
+  on-edit <file>...                   run the [[on_edit]] commands for files (pre-commit)
+  hook pre-bash|post-edit|stop        Claude Code hooks (read hook JSON on stdin)
   spec new <id> | spec archive <id>   manage spec changes in specs/changes/
   version                             print the maikit version
   help                                show this message
@@ -43,6 +46,9 @@ def _commands():
     return {
         "adr": adr.main,
         "check": _check,
+        "hook": hooks.main,
+        "on-edit": commands.on_edit_main,
+        "run": commands.run_main,
         "spec": specs.main,
     }
 

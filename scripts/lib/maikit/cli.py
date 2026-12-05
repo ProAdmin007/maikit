@@ -4,20 +4,34 @@ from __future__ import annotations
 
 import sys
 
-from maikit import __version__, specs
+from maikit import __version__, agents_md, specs
 from maikit.core import ConfigError
 
 USAGE = """usage: maikit <command> [args]
 
 commands:
+  check agents-md                     AGENTS.md length, sections, links, command sync
   spec new <id> | spec archive <id>   manage spec changes in specs/changes/
   version                             print the maikit version
   help                                show this message
 """
 
+CHECKS = {
+    "agents-md": agents_md.main,
+}
+
+
+def _check(argv: list[str]) -> int:
+    if not argv or argv[0] not in CHECKS:
+        names = ", ".join(sorted(CHECKS))
+        print(f"maikit check: name a check.\n  Fix: use one of: {names}.", file=sys.stderr)
+        return 2
+    return CHECKS[argv[0]](argv[1:])
+
 
 def _commands():
     return {
+        "check": _check,
         "spec": specs.main,
     }
 

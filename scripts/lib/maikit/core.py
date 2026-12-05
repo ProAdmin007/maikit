@@ -143,6 +143,10 @@ def load_config(root: Path) -> dict:
                         f"{CONFIG_REL}: unknown key '{sub}' in [{key}].\nFix: use one of: {', '.join(sorted(default))}."
                     )
             cfg[key].update(value)
+        elif key == "exclude":
+            if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
+                raise ConfigError(f'{CONFIG_REL}: exclude must be a list of globs.\nFix: exclude = ["generated/**"].')
+            cfg[key] = DEFAULT_EXCLUDE + value  # additive: defaults always apply
         else:
             cfg[key] = value
     for i, entry in enumerate(cfg["on_edit"]):

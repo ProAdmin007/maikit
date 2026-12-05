@@ -30,10 +30,26 @@ SHALL NOT dilute or inflate the percentage.
 - WHEN check-duplication runs
 - THEN it passes
 
-### Requirement: Never silently skip
+### Requirement: Never silently skip in CI
 
-When jscpd is missing or fails, the check SHALL fail with installation instructions naming
+When jscpd fails, or is missing in CI, the check SHALL fail with installation instructions naming
+
+### Requirement: Node.js optional locally, mandatory in CI
+
+When jscpd cannot be found, check-duplication SHALL exit 0 with a SKIPPED warning, unless `CI` or
+`MAIKIT_REQUIRE_JSCPD` is truthy, in which case it SHALL fail with installation instructions.
+
+#### Scenario: developer without Node.js
+- GIVEN no jscpd on PATH or in node_modules and CI unset
+- WHEN check-duplication runs
+- THEN it exits 0 and prints "SKIPPED locally" and "CI still enforces this check"
+
+#### Scenario: CI without jscpd
+- GIVEN no jscpd and CI=true
+- WHEN check-duplication runs
+- THEN it exits 1 naming jscpd@5.4.3
 
 ## Changes
 - check-duplication
 - quick path: measure code formats only (found while installing into examples/)
+- optional-node-locally

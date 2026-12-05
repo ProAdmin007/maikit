@@ -72,3 +72,19 @@ def test_broken_jscpd_command_explains_install(project: Project):
     res = project.script("check-duplication.sh", env={"MAIKIT_JSCPD": "definitely-not-jscpd"})
     assert res.code == 1
     assert "jscpd@5.4.3" in res.stderr
+
+
+@pytest.mark.skipif(shutil.which("jscpd") is not None, reason="jscpd is on PATH, cannot simulate its absence")
+def test_missing_jscpd_skips_locally_but_fails_in_ci(tmp_path):
+    from conftest import SCRIPTS, run_bash
+
+    root = tmp_path / "proj"
+    shutil.copytree(SCRIPTS, root / ".maikit" / "scripts")  # no node_modules anywhere near it
+    (root / ".maikit" / "config.toml").write_text("")
+    (root / "a.js").write_text(BLOCK)
+    script = root / ".maikit" / "scripts" / "check-duplication.sh"
+    local = run_bash(script, cwd=root, env={"CI": "", "MAIKIT_REQUIRE_JSCPD": "", "MAIKIT_JSCPD": ""})
+    assert local.code == 0, local.output
+    assert "SKIPPED locally" in local.stderr and "CI still enforces" in local.stderr
+    ci = run_bash(script, cwd=root, env={"CI": "true", "MAIKIT_JSCPD": ""})
+    assert ci.code == 1 and "jscpd@5.4.3" in ci.stderr

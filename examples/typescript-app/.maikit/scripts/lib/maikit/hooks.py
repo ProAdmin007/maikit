@@ -22,7 +22,36 @@ DANGEROUS_RM_TARGETS = {"/", "/*", "~", "~/", "~/*", "$HOME", "${HOME}", "$HOME/
 PIPE_TO_SHELL_RE = re.compile(r"\b(curl|wget)\b[^|;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b")
 
 
-def _segments(command: str) -> list[list[str]]:
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "ash", "fish"}
+SUBSHELL_RE = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
+MAX_NESTING = 4
+
+
+def _segments(command: str, depth: int = 0) -> list[list[str]]:
+    """Simple commands in a command line, including those hidden in `bash -c "..."`,
+    `eval "..."`, `$(...)` and backticks, so wrapping a command does not bypass the rules."""
+    result = []
+    for seg in _flat_segments(command):
+        result.append(seg)
+        if depth >= MAX_NESTING:
+            continue
+        inner = None
+        if seg[0] in SHELLS:
+            for i, arg in enumerate(seg[1:], start=1):
+                if arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:] and i + 1 < len(seg):
+                    inner = seg[i + 1]
+                    break
+        elif seg[0] == "eval" and len(seg) > 1:
+            inner = " ".join(seg[1:])
+        if inner:
+            result.extend(_segments(inner, depth + 1))
+    if depth < MAX_NESTING:
+        for match in SUBSHELL_RE.finditer(command):
+            result.extend(_segments(match.group(1) or match.group(2) or "", depth + 1))
+    return result
+
+
+def _flat_segments(command: str) -> list[list[str]]:
     try:
         lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
         lexer.whitespace_split = True

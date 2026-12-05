@@ -23,5 +23,5 @@ not collide with what a team already has.
 
 - Removing the kit is: delete `.maikit/` and the few well-known files.
 - The installer never overwrites a file without `--force`; it writes `<file>.kit-new`
-  instead. Upgrading the kit therefore means: delete `.maikit/scripts/` and re-run
-  `install.sh`, then merge any `.kit-new` files by hand.
+  instead. Upgrading the kit uses `install.sh --upgrade`, which overwrites only kit-owned
+  files in `.maikit/` (scripts, arch-test examples, ruff.toml) and never team-owned ones.

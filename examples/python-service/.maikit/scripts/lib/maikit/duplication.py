@@ -7,6 +7,7 @@ import json
 import os
 import shlex
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
@@ -29,6 +30,13 @@ def _find_jscpd(root: Path) -> str | None:
         if local.exists():
             return shlex.quote(local.as_posix())
     return "jscpd" if shutil.which("jscpd") else None
+
+
+def _required() -> bool:
+    """Missing jscpd is an error in CI (CI=true, as GitHub Actions and most CI systems set)
+    or with MAIKIT_REQUIRE_JSCPD=1; locally it is skipped so Node.js is not mandatory."""
+    truthy = ("1", "true", "yes")
+    return any(os.environ.get(v, "").strip().lower() in truthy for v in ("CI", "MAIKIT_REQUIRE_JSCPD"))
 
 
 def _jscpd_glob(pattern: str) -> str:
@@ -56,8 +64,15 @@ def main(argv: list[str]) -> int:
     report = Report("check-duplication")
     jscpd = _find_jscpd(root)
     if jscpd is None:
-        report.error("jscpd", "not installed, so duplication cannot be measured.", INSTALL_FIX)
-        return report.finish()
+        if _required():
+            report.error("jscpd", "not installed, so duplication cannot be measured.", INSTALL_FIX)
+            return report.finish()
+        print(
+            "maikit check-duplication: SKIPPED locally, jscpd (Node.js) not found. CI still enforces this check.\n"
+            f"  To run it here: npm install --save-dev jscpd@{JSCPD_VERSION} (requires Node.js)",
+            file=sys.stderr,
+        )
+        return 0
     ignores = ",".join(_jscpd_glob(p) for p in cfg["exclude"] + list(opts["ignore"]))
     out_dir = tempfile.mkdtemp(prefix="maikit-jscpd-")
     try:

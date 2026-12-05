@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install maikit into a target repository.
 #
-#   ./install.sh [--target DIR] [--dry-run] [--force] [--tools LIST] [--lang LIST]
+#   ./install.sh [--target DIR] [--dry-run] [--force | --upgrade] [--tools LIST] [--lang LIST]
 #
 # Idempotent: a second run changes nothing. Existing files that differ from the kit's
 # version are kept and the kit's version is written next to them as <file>.kit-new,
@@ -18,6 +18,7 @@ ALL_LANGS="python typescript java dotnet go"
 TARGET="."
 DRY_RUN=0
 FORCE=0
+UPGRADE=0
 TOOLS="claude,codex,cursor,copilot"
 LANGS=""
 
@@ -30,6 +31,8 @@ Usage: install.sh [options]
   --target DIR     repository to install into (default: current directory)
   --dry-run, -n    show what would happen; write nothing
   --force, -f      overwrite files that differ from the kit's version
+  --upgrade, -u    update only kit-owned files in .maikit/ (scripts, arch-test examples,
+                   ruff.toml) and remove obsolete ones; leaves everything else alone
   --tools LIST     agent integrations, comma-separated (default: ${TOOLS})
                    claude  -> CLAUDE.md, .claude/settings.json (hooks), .claude/commands/
                    codex   -> AGENTS.md only (read natively)
@@ -61,6 +64,7 @@ while [ $# -gt 0 ]; do
     --target=*) TARGET="${1#*=}" && shift ;;
     --dry-run | -n) DRY_RUN=1 && shift ;;
     --force | -f) FORCE=1 && shift ;;
+    --upgrade | -u) UPGRADE=1 && shift ;;
     --tools)
       [ $# -ge 2 ] || die "--tools needs a list" "--tools claude,cursor"
       TOOLS="$2"
@@ -311,6 +315,50 @@ render() { # render <kit relative template>: substitute placeholders, drop lines
   done <<<"$text"
   printf '%s' "${out%$'\n'}"
 }
+
+# ----------------------------------------------------------------------------- upgrade
+
+REMOVED=0
+
+remove_stale() { # remove_stale <kit relative dir> <target relative dir>: delete kit files the kit no longer has
+  local file rel
+  [ -d "$TARGET/$2" ] || return 0
+  while IFS= read -r file; do
+    rel="${file#"$TARGET/$2/"}"
+    [ -e "$KIT_DIR/$1/$rel" ] && continue
+    say remove "$2/$rel"
+    REMOVED=$((REMOVED + 1))
+    [ "$DRY_RUN" = 1 ] || rm -f "$file"
+  done < <(find "$TARGET/$2" -type f | LC_ALL=C sort)
+  [ "$DRY_RUN" = 1 ] || find "$TARGET/$2" -mindepth 1 -type d -empty -delete
+}
+
+if [ "$UPGRADE" = 1 ]; then
+  [ -f "$TARGET/.maikit/config.toml" ] || die "no maikit installation found in $TARGET" "install first: install.sh --target $TARGET"
+  FORCE=1 # only kit-owned files are touched below
+  OLD_VERSION="$(cat "$TARGET/.maikit/VERSION" 2>/dev/null || echo unknown)"
+  [ "$DRY_RUN" = 1 ] && echo "maikit upgrade: dry run, nothing will be written."
+  echo "maikit upgrade ${OLD_VERSION} -> ${VERSION} in $TARGET"
+  echo "  only kit-owned files in .maikit/ change; AGENTS.md, ADRs, specs and config.toml are left alone"
+  echo
+  copy_tree scripts .maikit/scripts
+  remove_stale scripts .maikit/scripts
+  for dir in "$TARGET"/.maikit/arch-tests/*/; do
+    [ -d "$dir" ] || continue
+    lang="$(basename "$dir")"
+    if [ -d "$KIT_DIR/arch-tests/$lang" ]; then
+      copy_tree "arch-tests/$lang" ".maikit/arch-tests/$lang"
+      remove_stale "arch-tests/$lang" ".maikit/arch-tests/$lang"
+    fi
+  done
+  copy templates/maikit/ruff.toml .maikit/ruff.toml
+  place .maikit/VERSION "$VERSION"
+  echo
+  echo "Done: $CREATED created, $UNCHANGED unchanged, $OVERWRITTEN updated, $REMOVED removed."
+  [ "$DRY_RUN" = 1 ] && echo "(dry run: nothing was written)"
+  echo "Templates for team-owned files may have changed too: see them with install.sh --dry-run."
+  exit 0
+fi
 
 # ----------------------------------------------------------------------------- install
 

@@ -15,3 +15,6 @@ extend-exclude = ["examples", "arch-tests", "templates"]
 [tool.ruff.lint]
 # S110 (try/except/pass) and BLE (blind except) catch error masking in Python early.
 select = ["E", "F", "W", "I", "B", "UP", "S110", "BLE"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["maikit", "conftest"]

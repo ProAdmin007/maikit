@@ -32,6 +32,12 @@ def test_archived_change_reference_passes(repo: Project):
     assert msg(repo, "feat: thing\n\nSpec: specs/changes/old-change\n").code == 0
 
 
+def test_archived_change_lookup_needs_exact_id(repo: Project):
+    # "change" is a suffix of the archived "old-change", but a different id.
+    res = msg(repo, "feat: thing\n\nSpec: specs/changes/change\n")
+    assert res.code == 1 and "'specs/changes/change', which does not exist" in res.stderr
+
+
 def test_adr_number_passes(repo: Project):
     assert msg(repo, "refactor: move parser\n\nSee ADR-0001.\n").code == 0
 

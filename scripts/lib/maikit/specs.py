@@ -6,7 +6,7 @@ import argparse
 import re
 import shutil
 
-from maikit.core import Report, find_root, load_config, today
+from maikit.core import Report, archived_changes, find_root, load_config, today
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,60}$")
 OPEN_TASK_RE = re.compile(r"^\s*[-*]\s+\[ \]\s*(.*)$", re.MULTILINE)
@@ -30,8 +30,7 @@ def main(argv: list[str]) -> int:
 
 
 def _archived(specs_dir, change_id):
-    archive = specs_dir / "changes" / "archive"
-    return sorted(archive.glob(f"*-{change_id}")) if archive.is_dir() else []
+    return archived_changes(specs_dir / "changes" / "archive", change_id)
 
 
 def _new(root, cfg, specs_dir, change_id) -> int:

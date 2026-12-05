@@ -47,6 +47,14 @@ def test_spec_new_rejects_bad_and_duplicate_ids(spec_project: Project):
     assert dup.code == 1 and "already exists" in dup.stderr
 
 
+def test_spec_new_is_not_blocked_by_archived_id_with_same_suffix(spec_project: Project):
+    (spec_project.root / "specs/changes/archive/2026-01-01-arch-test-examples").mkdir(parents=True)
+    res = spec_project.maikit("spec", "new", "examples")
+    assert res.code == 0, res.output
+    dup = spec_project.maikit("spec", "new", "arch-test-examples")
+    assert dup.code == 1 and "already exists" in dup.stderr
+
+
 def _ready_change(p: Project, cap: str = "export") -> None:
     p.maikit("spec", "new", "add-export")
     p.write(

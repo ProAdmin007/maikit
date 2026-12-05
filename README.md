@@ -1,28 +1,33 @@
-# maikit: maintainable AI-generated code
+<h1 align="center">maikit</h1>
 
-[![CI](https://github.com/ProAdmin007/maikit/actions/workflows/ci.yml/badge.svg)](https://github.com/ProAdmin007/maikit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/proadmin007)
+<p align="center"><strong>Keep AI-generated code maintainable: short rules for agents, specs and decisions humans can read, and checks that cannot be skipped.</strong></p>
 
-maikit is a small, tool-independent kit you install into a repository so that code written
-with AI agents (Claude Code, Codex, Cursor, Copilot, Gemini CLI, ...) stays maintainable. It
-does two things at once:
+<p align="center">
+  <a href="https://github.com/ProAdmin007/maikit/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ProAdmin007/maikit/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/ProAdmin007/maikit/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ProAdmin007/maikit"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <a href="https://ko-fi.com/proadmin007"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white"></a>
+</p>
 
-- it gives agents **short, specific rules and context**, so they write code that fits the
-  existing architecture and conventions;
-- it keeps **humans in control**: every change traces back to a spec or decision a person
-  can read, and what must hold is checked by machines, not by hope.
+<p align="center">
+  <img src="docs/assets/maikit-overview.svg" alt="maikit: five layers (rules for agents, specs, decisions, enforcement, humans and metrics) and the gates every change passes: hooks, pre-commit, CI and human review" width="100%">
+</p>
+
+maikit is a small, tool-independent kit you install into a repository so that code written with
+AI agents (Claude Code, Codex, Cursor, Copilot, Gemini CLI, ...) stays maintainable:
+
+- agents get **short, specific rules and context**, so they write code that fits the existing
+  architecture and conventions;
+- **humans stay in control**: every change traces back to a spec or decision a person can read,
+  and what must hold is checked by machines, not by hope.
 
 ## Why
 
 Teams that build with agents hit the same wall: code grows faster than people understand it
-("comprehension debt"), duplication rises and refactoring falls (GitClear), and agents
-quietly cross architecture boundaries. Instruction files alone do not fix this: agents treat
-them as suggestions, and long generic ones cost more than they help
-(Gloaguen et al., ICLR 2026). maikit's answer: **enforcement over instruction**, and
-**instructions short enough to matter**.
-
-## The five layers
+("comprehension debt"), duplication rises and refactoring falls (GitClear), and agents quietly
+cross architecture boundaries. Instruction files alone do not fix this: agents treat them as
+suggestions, and long generic ones cost more than they help (Gloaguen et al., ICLR 2026).
+maikit's answer: **enforcement over instruction**, and **instructions short enough to matter**.
 
 | Layer | What you get |
 |---|---|
@@ -36,10 +41,11 @@ Details: [docs/concepts.md](docs/concepts.md).
 
 ## Quickstart
 
-Requirements: bash (Git Bash on Windows), git, Python 3.11+, and Node.js for the duplication check.
+Requirements: bash (Git Bash on Windows), git and Python 3.11+. Node.js is optional locally (it
+runs the duplication check; without it the check is skipped locally and enforced in CI).
 
 ```sh
-git clone https://github.com/ProAdmin007/maikit.git
+git clone --branch v0.1.0 https://github.com/ProAdmin007/maikit.git
 cd your-project
 ../maikit/install.sh --dry-run      # preview: detected languages and files
 ../maikit/install.sh                # install (never overwrites; writes *.kit-new instead)
@@ -51,8 +57,11 @@ Then read the generated `AGENTS.md`, check the commands in `.maikit/config.toml`
 pull request that accepts `docs/adr/NNNN-adopt-maikit.md`. The
 [adoption guide](docs/adoption-guide.md) walks through an existing codebase step by step.
 
-Options: `--target DIR`, `--dry-run`, `--force`, `--tools claude,codex,cursor,copilot`,
-`--lang python,typescript,java,dotnet,go`.
+| Situation | Command |
+|---|---|
+| Existing codebase with many swallowed errors | `.maikit/scripts/check-error-masking.sh --update-baseline` (known findings are accepted, new ones fail) |
+| New maikit version | `../maikit/install.sh --upgrade` (updates only kit files in `.maikit/`; AGENTS.md, ADRs, specs and config stay yours) |
+| Pick agent integrations or languages | `--tools claude,codex,cursor,copilot`, `--lang python,typescript,java,dotnet,go` |
 
 ## What it checks
 
@@ -61,9 +70,9 @@ Options: `--target DIR`, `--dry-run`, `--force`, `--tools claude,codex,cursor,co
 | `check-agents-md` | AGENTS.md over 80 lines, missing sections, overview sections, dead links, commands that differ from what CI runs |
 | `check-adr` | missing or invalid status, superseded without a live successor, numbering gaps, references to superseded ADRs |
 | `check-spec-links` | `feat`/`fix` commits and PRs without a spec/ADR link or a justified quick path |
-| `check-error-masking` | empty `catch`/`except`, `.catch(() => {})`, `except: pass`, `_ = err` |
-| `check-duplication` | duplicated code above a threshold (pinned jscpd) |
-| hooks | unformatted/unlinted edits, failing fast tests at stop, `rm -rf /`, force push to main |
+| `check-error-masking` | empty `catch`/`except`, `.catch(() => {})`, `except: pass`, `_ = err` (with an optional baseline) |
+| `check-duplication` | duplicated code above a threshold (pinned jscpd, code formats only) |
+| hooks | unformatted or unlinted edits, failing fast tests at stop, `rm -rf /`, force push to main, also inside `bash -c "..."` |
 | architecture tests | domain importing infrastructure, broken layers (import-linter, dependency-cruiser, ArchUnit, NetArchTest, arch-go) |
 
 Every failure says what is wrong and how to fix it, so an agent can act on it directly:
@@ -76,41 +85,49 @@ ERROR src/inventory/service/sync.py:4: `except Exception:` with an empty body sw
        If ignoring it is truly intended, say why on that line: `# maikit: allow-error-masking <reason>`.
 ```
 
+> [!IMPORTANT]
+> The Claude Code Bash hook is a guardrail against accidents, not a security boundary. Protect
+> `main` on the server as well: enable **branch protection** (no force pushes, required pull
+> requests and required status checks for the AI quality gates). That is the real protection.
+
 ## The workflow
 
-Spec, tasks, code, review, archive: see [docs/workflow.md](docs/workflow.md). In Claude
-Code: `/spec-new`, `/spec-apply`, `/spec-archive`, `/adr-new`, `/explain-change`. Which
-signals to measure, and which not: [docs/metrics.md](docs/metrics.md).
+Spec, tasks, code, review, archive: see [docs/workflow.md](docs/workflow.md). In Claude Code:
+`/spec-new`, `/spec-apply`, `/spec-archive`, `/adr-new`, `/explain-change`. Which signals to
+measure, and which not: [docs/metrics.md](docs/metrics.md).
 
 ## This repository
 
-maikit is built with maikit: see [AGENTS.md](AGENTS.md), the
-[constitution](specs/constitution.md), the [ADRs](docs/adr/) and the archived changes in
-[specs/changes/archive/](specs/changes/archive/). Two example projects show the result:
-[examples/python-service](examples/python-service) and
+maikit is built with maikit: see [AGENTS.md](AGENTS.md), the [constitution](specs/constitution.md),
+the [ADRs](docs/adr/) and the archived changes in [specs/changes/archive/](specs/changes/archive/).
+Two example projects show the result: [examples/python-service](examples/python-service) and
 [examples/typescript-app](examples/typescript-app); their tests prove that an architecture
 violation, an empty catch, duplicated code and an oversized AGENTS.md are each caught.
+Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 Development: `pip install -r requirements-dev.txt && npm ci`, then `python -m pytest -q`.
 
 ## Limitations
 
-- Error-masking detection is exact for Python (AST) and pattern-based for other languages;
-  it finds empty handlers, not subtle cases such as logging at debug level and continuing.
-- The Bash hook is a guardrail against accidents, not a sandbox.
+- Error-masking detection is exact for Python (AST) and pattern-based for other languages; it
+  finds empty handlers, not subtle cases such as logging at debug level and continuing.
+- The Bash hook does not read scripts that a command executes (`bash deploy.sh`).
 - maikit recommends outcome metrics but does not compute them.
 
 ## Nederlandse samenvatting
 
-maikit is een kleine, tool-onafhankelijke kit die je in een repository installeert, zodat
-code die met AI-agents is geschreven onderhoudbaar blijft. Agents krijgen een korte,
-gecontroleerde `AGENTS.md` met exacte commando's, verboden patronen en verwijzingen naar
-specs en ADR's. Wat echt moet gebeuren (formatteren, linten, testen, architectuurregels,
-secret scanning, geen ingeslikte fouten, beperkte duplicatie) wordt afgedwongen met Claude
-Code-hooks, pre-commit en CI, zodat ook Cursor, Copilot en Codex gedekt zijn. Elke wijziging
-verwijst naar een spec of beslissing die een mens kan lezen, en pull requests vragen om een
-uitleg in eigen woorden. Installeren: `install.sh --dry-run` en daarna `install.sh` in je
-project; bestaande bestanden worden nooit overschreven.
+maikit is een kleine, tool-onafhankelijke kit die je in een repository installeert, zodat code
+die met AI-agents is geschreven onderhoudbaar blijft. Agents krijgen een korte, gecontroleerde
+`AGENTS.md` met exacte commando's, verboden patronen en verwijzingen naar specs en ADR's. Wat
+echt moet gebeuren (formatteren, linten, testen, architectuurregels, secret scanning, geen
+ingeslikte fouten, beperkte duplicatie) wordt afgedwongen met Claude Code-hooks, pre-commit en
+CI, zodat ook Cursor, Copilot en Codex gedekt zijn. Elke wijziging verwijst naar een spec of
+beslissing die een mens kan lezen, en pull requests vragen om een uitleg in eigen woorden.
+Installeren: `install.sh --dry-run` en daarna `install.sh` in je project; bestaande bestanden
+worden nooit overschreven. Bijwerken naar een nieuwe versie: `install.sh --upgrade`. Bestaande
+codebase? Leg huidige meldingen vast met `check-error-masking.sh --update-baseline`, zodat
+alleen nieuwe fouten blokkeren. Zet daarnaast branch protection aan op GitHub: dat blijft de
+echte bescherming van `main`.
 
 ## ☕ Support
 

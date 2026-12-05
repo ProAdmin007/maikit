@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">maikit: maintainable AI-generated code</title>
+  <desc id="desc">Five layers (rules for agents, specs, decisions, enforcement, humans and metrics) and the gates every change passes: agent edit, Claude Code hooks, pre-commit, CI and human review.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1120"/>
+      <stop offset="1" stop-color="#16213a"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .sans { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+      .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace; }
+      .head { font-size: 13px; font-weight: 600; letter-spacing: 2px; fill: #94a3b8; }
+      .layer-title { font-size: 19px; font-weight: 700; fill: #ffffff; }
+      .layer-sub { font-size: 14px; fill: #e2e8f0; }
+      .num { font-size: 16px; font-weight: 700; fill: #0b1120; }
+      .gate { font-size: 16px; font-weight: 600; fill: #e2e8f0; }
+      .gate-sub { font-size: 12.5px; fill: #94a3b8; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="560" rx="24" fill="url(#bg)"/>
+
+  <!-- Left: identity and a failing check -->
+  <text x="56" y="104" class="sans" font-size="58" font-weight="800" fill="#ffffff">maikit</text>
+  <text x="58" y="140" class="sans" font-size="20" fill="#94a3b8">Maintainable AI-generated code</text>
+
+  <g class="sans" font-size="16" fill="#cbd5e1">
+    <circle cx="66" cy="186" r="5" fill="#818cf8"/><text x="82" y="191">Short rules every agent reads</text>
+    <circle cx="66" cy="216" r="5" fill="#22d3ee"/><text x="82" y="221">Specs and ADRs a human can follow</text>
+    <circle cx="66" cy="246" r="5" fill="#34d399"/><text x="82" y="251">Checks that cannot be skipped</text>
+  </g>
+
+  <rect x="56" y="290" width="368" height="190" rx="14" fill="#020617" stroke="#1e293b"/>
+  <circle cx="78" cy="310" r="5" fill="#f87171"/>
+  <circle cx="96" cy="310" r="5" fill="#fbbf24"/>
+  <circle cx="114" cy="310" r="5" fill="#34d399"/>
+  <g class="mono" font-size="13.5">
+    <text x="74" y="346" fill="#e2e8f0">$ git commit -m "feat: export"</text>
+    <text x="74" y="376" fill="#f87171">ERROR commit message: does not</text>
+    <text x="74" y="396" fill="#f87171">link to a spec or ADR.</text>
+    <text x="74" y="426" fill="#34d399">Fix: add 'Spec: specs/changes/&lt;id&gt;'</text>
+    <text x="74" y="446" fill="#34d399">or 'Quick-path: &lt;reason&gt;'.</text>
+  </g>
+
+  <!-- Middle: five layers -->
+  <text x="470" y="62" class="sans head">FIVE LAYERS</text>
+  <g class="sans">
+    <rect x="470" y="80" width="350" height="64" rx="12" fill="#4f46e5"/>
+    <circle cx="500" cy="112" r="15" fill="#e0e7ff"/><text x="500" y="118" text-anchor="middle" class="num">1</text>
+    <text x="528" y="107" class="layer-title">Rules for agents</text>
+    <text x="528" y="129" class="layer-sub">AGENTS.md, max 80 lines, checked</text>
+
+    <rect x="470" y="158" width="350" height="64" rx="12" fill="#2563eb"/>
+    <circle cx="500" cy="190" r="15" fill="#dbeafe"/><text x="500" y="196" text-anchor="middle" class="num">2</text>
+    <text x="528" y="185" class="layer-title">Specs</text>
+    <text x="528" y="207" class="layer-sub">constitution, changes, quick path</text>
+
+    <rect x="470" y="236" width="350" height="64" rx="12" fill="#0891b2"/>
+    <circle cx="500" cy="268" r="15" fill="#cffafe"/><text x="500" y="274" text-anchor="middle" class="num">3</text>
+    <text x="528" y="263" class="layer-title">Decisions</text>
+    <text x="528" y="285" class="layer-sub">ADRs with a live status</text>
+
+    <rect x="470" y="314" width="350" height="64" rx="12" fill="#0d9488"/>
+    <circle cx="500" cy="346" r="15" fill="#ccfbf1"/><text x="500" y="352" text-anchor="middle" class="num">4</text>
+    <text x="528" y="341" class="layer-title">Enforcement</text>
+    <text x="528" y="363" class="layer-sub">hooks, pre-commit, CI, arch tests</text>
+
+    <rect x="470" y="392" width="350" height="64" rx="12" fill="#059669"/>
+    <circle cx="500" cy="424" r="15" fill="#d1fae5"/><text x="500" y="430" text-anchor="middle" class="num">5</text>
+    <text x="528" y="419" class="layer-title">Humans and metrics</text>
+    <text x="528" y="441" class="layer-sub">PRs in your own words, outcomes</text>
+  </g>
+
+  <!-- Right: gates every change passes -->
+  <text x="868" y="62" class="sans head">EVERY CHANGE PASSES</text>
+  <g class="sans">
+    <rect x="868" y="80" width="276" height="54" rx="10" fill="#111a2e" stroke="#334155"/>
+    <text x="886" y="104" class="gate">Agent edits a file</text>
+    <text x="886" y="123" class="gate-sub">Claude Code, Codex, Cursor, Copilot</text>
+    <line x1="1006" y1="136" x2="1006" y2="156" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="868" y="160" width="276" height="54" rx="10" fill="#111a2e" stroke="#334155"/>
+    <text x="886" y="184" class="gate">Hooks</text>
+    <text x="886" y="203" class="gate-sub">format + lint, tests at stop, no rm -rf /</text>
+    <line x1="1006" y1="216" x2="1006" y2="236" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="868" y="240" width="276" height="54" rx="10" fill="#111a2e" stroke="#334155"/>
+    <text x="886" y="264" class="gate">pre-commit</text>
+    <text x="886" y="283" class="gate-sub">secrets, errors, duplication, links</text>
+    <line x1="1006" y1="296" x2="1006" y2="316" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="868" y="320" width="276" height="54" rx="10" fill="#111a2e" stroke="#334155"/>
+    <text x="886" y="344" class="gate">CI quality gates</text>
+    <text x="886" y="363" class="gate-sub">everything again + architecture tests</text>
+    <line x1="1006" y1="376" x2="1006" y2="396" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="868" y="400" width="276" height="54" rx="10" fill="#0f2a24" stroke="#059669"/>
+    <text x="886" y="424" class="gate">Human review</text>
+    <text x="886" y="443" class="gate-sub">linked spec or ADR, explained in own words</text>
+  </g>
+
+  <text x="600" y="520" text-anchor="middle" class="sans" font-size="15" fill="#64748b">Enforcement over instruction. Every failing check says what is wrong and how to fix it.</text>
+</svg>

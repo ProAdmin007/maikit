@@ -41,5 +41,6 @@ These are trends to review monthly or per release. Gating on them invites gaming
 
 1. Run `check-duplication` once and set `max_percentage` just above the current value.
 2. Lower it by about 0.5 percentage points per quarter as refactoring removes clones.
-3. For error masking, fix or justify existing findings, or exclude legacy folders
-   temporarily in `[error_masking] exclude` with an issue to remove the exclusion.
+3. For error masking, record a baseline (`check-error-masking.sh --update-baseline`): existing
+   findings are accepted, new ones fail. Track the size of the baseline file as a trend and
+   shrink it by fixing old findings.

@@ -64,6 +64,7 @@ DEFAULTS: dict = {
     "adr": {
         "dir": "docs/adr",
         "template": "docs/adr/0000-template.md",
+        "statuses": ["proposed", "accepted", "superseded", "deprecated"],
         "reference_files": ["AGENTS.md", "specs/constitution.md", "specs/current"],
     },
     "specs": {

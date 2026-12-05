@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import sys
 
-from maikit import __version__, agents_md, specs
+from maikit import __version__, adr, agents_md, specs
 from maikit.core import ConfigError
 
 USAGE = """usage: maikit <command> [args]
 
 commands:
   check agents-md                     AGENTS.md length, sections, links, command sync
+  check adr                           ADR status, successor links, numbering
+  adr new "<title>" [--supersedes N]  create a proposed ADR with the next number
   spec new <id> | spec archive <id>   manage spec changes in specs/changes/
   version                             print the maikit version
   help                                show this message
@@ -18,6 +20,7 @@ commands:
 
 CHECKS = {
     "agents-md": agents_md.main,
+    "adr": adr.check,
 }
 
 
@@ -31,6 +34,7 @@ def _check(argv: list[str]) -> int:
 
 def _commands():
     return {
+        "adr": adr.main,
         "check": _check,
         "spec": specs.main,
     }

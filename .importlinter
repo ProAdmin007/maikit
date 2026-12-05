@@ -6,5 +6,5 @@ name = cli on top, then hooks, then independent checks, core at the bottom
 type = layers
 layers =
     maikit.cli
-    maikit.agents_md | maikit.specs
+    maikit.adr | maikit.agents_md | maikit.specs
     maikit.core

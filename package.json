@@ -1,0 +1,8 @@
+{
+  "name": "maikit-dev",
+  "private": true,
+  "description": "Pinned Node tooling used to develop and test maikit itself.",
+  "devDependencies": {
+    "jscpd": "5.4.3"
+  }
+}

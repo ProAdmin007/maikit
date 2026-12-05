@@ -270,6 +270,14 @@ def list_files(root: Path, paths: list[str] | None = None, exclude: list[str] | 
     return result
 
 
+def archived_changes(archive: Path, change_id: str) -> list[Path]:
+    """Archive folders named <YYYY-MM-DD>-<change_id> exactly (not ids that merely end the same)."""
+    if not archive.is_dir():
+        return []
+    pattern = re.compile(r"\d{4}-\d{2}-\d{2}-" + re.escape(change_id))
+    return sorted(p for p in archive.iterdir() if p.is_dir() and pattern.fullmatch(p.name))
+
+
 def read_text(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8")

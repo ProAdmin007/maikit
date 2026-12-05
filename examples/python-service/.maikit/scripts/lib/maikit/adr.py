@@ -270,7 +270,7 @@ def new(argv: list[str]) -> int:
         text = re.sub(r"(?im)^(\s*[-*]?\s*date\s*:.*)$", rf"\1\n- Supersedes: {_fmt(args.supersedes)}", text, count=1)
     adr_dir.mkdir(parents=True, exist_ok=True)
     path = adr_dir / f"{number:04d}-{slug}.md"
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
     print(f"Created {adr_rel}/{path.name} (status: proposed).")
     if args.supersedes:
         print(

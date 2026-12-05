@@ -1,6 +1,7 @@
 # Quality gates for maikit itself (dogfooding, ADR-0001). One-time setup:
 #   pip install -r requirements-dev.txt && npm ci && pre-commit install
 default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
 exclude: ^(examples|arch-tests)/
 repos:
   - repo: https://github.com/gitleaks/gitleaks

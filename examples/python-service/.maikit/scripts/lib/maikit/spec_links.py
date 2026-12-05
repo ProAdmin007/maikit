@@ -7,7 +7,7 @@ import json
 import re
 from pathlib import Path
 
-from maikit.core import Report, find_root, git, load_config
+from maikit.core import Report, archived_changes, find_root, git, load_config
 
 TYPE_RE = re.compile(r"^(\w+)(?:\([^)]*\))?!?:")
 SKIP_PREFIXES = ("Merge ", "Revert ", "fixup!", "squash!", "amend!")
@@ -55,7 +55,7 @@ class Linker:
         if ref.startswith(prefix) and not ref.startswith(prefix + "archive/"):
             change_id, _, rest = ref[len(prefix) :].partition("/")
             archive = self.root / prefix / "archive"
-            for match in archive.glob(f"*-{change_id}") if archive.is_dir() else []:
+            for match in archived_changes(archive, change_id):
                 if not rest or (match / rest).exists():
                     return True  # archived since it was referenced
         return False

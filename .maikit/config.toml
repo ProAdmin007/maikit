@@ -1,0 +1,34 @@
+# maikit configuration for the maikit repository itself (dogfooding, ADR-0001).
+# Hooks, pre-commit and CI run these commands; AGENTS.md must name them (ADR-0004).
+
+[commands]
+setup = "python -m pip install -r requirements-dev.txt && npm ci"
+format = "ruff format scripts tests"
+lint = "ruff check scripts tests && shellcheck install.sh scripts/maikit scripts/*.sh"
+test = "python -m pytest -q"
+test_fast = "python -m pytest -q -x -m 'not slow'"
+arch = "lint-imports"
+
+[[on_edit]]
+pattern = "*.py"
+run = ["ruff format {file}", "ruff check --fix {file}"]
+
+[[on_edit]]
+pattern = "*.sh"
+run = ["shellcheck {file}"]
+
+[adr]
+dir = "docs/adr"
+template = "templates/adr/0000-template.md"
+
+[specs]
+dir = "specs"
+template_dir = "templates/specs/changes/_template"
+
+[duplication]
+paths = ["scripts", "install.sh"]
+max_percentage = 2.0
+
+[error_masking]
+# Test fixtures contain deliberate violations.
+exclude = ["tests/**", "templates/**", "examples/**", "arch-tests/**"]

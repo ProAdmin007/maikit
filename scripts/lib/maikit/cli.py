@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from maikit import __version__, adr, agents_md, error_masking, spec_links, specs
+from maikit import __version__, adr, agents_md, duplication, error_masking, spec_links, specs
 from maikit.core import ConfigError
 
 USAGE = """usage: maikit <command> [args]
@@ -15,6 +15,7 @@ commands:
   check spec-links <msg-file> | --commits RANGE | --pr-event FILE
                                       require a spec/ADR link or a justified quick path
   check error-masking [files]         empty catch/except blocks and swallowed errors
+  check duplication                   duplicated code above the threshold (jscpd)
   adr new "<title>" [--supersedes N]  create a proposed ADR with the next number
   spec new <id> | spec archive <id>   manage spec changes in specs/changes/
   version                             print the maikit version
@@ -26,6 +27,7 @@ CHECKS = {
     "adr": adr.check,
     "spec-links": spec_links.main,
     "error-masking": error_masking.main,
+    "duplication": duplication.main,
 }
 
 

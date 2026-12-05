@@ -55,7 +55,7 @@ def _new(root, cfg, specs_dir, change_id) -> int:
         if src.is_file():
             text = src.read_text(encoding="utf-8")
             text = text.replace("{{id}}", change_id).replace("{{date}}", today())
-            (target / src.name).write_text(text, encoding="utf-8")
+            (target / src.name).write_text(text, encoding="utf-8", newline="\n")
     print(f"Created {rel}/ (proposal.md, spec.md, tasks.md).")
     print("Next: write the proposal, scenarios and tasks; get them reviewed before coding.")
     return 0

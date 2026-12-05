@@ -1,0 +1,50 @@
+# Quality gates for maikit itself (dogfooding, ADR-0001). One-time setup:
+#   pip install -r requirements-dev.txt && npm ci && pre-commit install
+default_install_hook_types: [pre-commit, commit-msg]
+exclude: ^(examples|arch-tests)/
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: maikit-on-edit
+        name: maikit format + lint (on_edit commands)
+        entry: scripts/maikit on-edit
+        language: system
+        types: [file]
+      - id: maikit-agents-md
+        name: maikit AGENTS.md (length, sections, links, sync)
+        entry: scripts/check-agents-md.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: maikit-adr
+        name: maikit ADRs (status, successors, numbering)
+        entry: scripts/check-adr.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: maikit-error-masking
+        name: maikit error masking (empty catch/except)
+        entry: scripts/check-error-masking.sh
+        language: system
+        types_or: [python, javascript, ts, java, c#, go]
+      - id: maikit-duplication
+        name: maikit duplication (jscpd)
+        entry: scripts/check-duplication.sh
+        language: system
+        pass_filenames: false
+        types: [text]
+      - id: maikit-arch
+        name: maikit architecture contracts (import-linter)
+        entry: scripts/maikit run arch
+        language: system
+        pass_filenames: false
+        files: ^scripts/lib/
+      - id: maikit-spec-links
+        name: maikit spec/ADR link in commit message
+        entry: scripts/check-spec-links.sh
+        language: system
+        stages: [commit-msg]

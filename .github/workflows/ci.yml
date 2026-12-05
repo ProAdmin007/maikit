@@ -1,0 +1,169 @@
+# CI for maikit itself: tests on Linux and Windows, the framework's own quality gates,
+# and the Java/.NET/Go fitness-function examples (clean must pass, a violation must fail).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.11" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install pinned tooling
+        run: |
+          python -m pip install -r requirements-dev.txt
+          npm ci
+          npm ci --prefix arch-tests/typescript
+          npm ci --prefix examples/typescript-app
+      - name: Lint
+        run: |
+          ruff check scripts/lib tests
+          ruff format --check scripts/lib tests
+          shellcheck -x install.sh scripts/maikit scripts/*.sh
+      - name: Architecture contracts
+        run: PYTHONPATH=scripts/lib lint-imports
+      - name: Tests (including slow end-to-end tests)
+        run: python -m pytest -q
+
+  gates:
+    name: maikit gates on maikit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install pinned tooling
+        run: |
+          python -m pip install -r requirements-dev.txt
+          npm ci
+      - name: Secrets, format, lint, AGENTS.md, ADRs, error masking, duplication, architecture
+        run: pre-commit run --all-files --show-diff-on-failure
+      - name: Commits link to a spec or ADR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: scripts/check-spec-links.sh --commits "$BASE_SHA..HEAD"
+      - name: Pull request links to a spec or ADR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: scripts/check-spec-links.sh --pr-event "$GITHUB_EVENT_PATH" --diff-base "$BASE_SHA"
+
+  arch-java:
+    name: fitness functions (Java, ArchUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: arch-tests/java
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Clean sample passes
+        run: mvn -q -B test
+      - name: Injected violation fails with a fix instruction
+        run: |
+          cat > src/main/java/com/example/shop/domain/Leak.java <<'EOF'
+          package com.example.shop.domain;
+
+          public class Leak {
+              private final com.example.shop.infrastructure.InMemoryOrderRepository repository =
+                      new com.example.shop.infrastructure.InMemoryOrderRepository();
+          }
+          EOF
+          if mvn -q -B test > out.txt 2>&1; then cat out.txt; echo "expected a failure"; exit 1; fi
+          grep -q "Fix: define an interface in the domain" out.txt || { cat out.txt; exit 1; }
+
+  arch-dotnet:
+    name: fitness functions (.NET, NetArchTest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: arch-tests/dotnet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Clean sample passes
+        run: dotnet test
+      - name: Injected violation fails with a fix instruction
+        run: |
+          cat > Shop/Domain/Leak.cs <<'EOF'
+          namespace Shop.Domain;
+
+          public sealed class Leak
+          {
+              private readonly Shop.Infrastructure.InMemoryOrderRepository _repository = new();
+          }
+          EOF
+          if dotnet test > out.txt 2>&1; then cat out.txt; echo "expected a failure"; exit 1; fi
+          grep -q "Fix: define an interface in Shop.Domain" out.txt || { cat out.txt; exit 1; }
+
+  arch-go:
+    name: fitness functions (Go, arch-go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: arch-tests/go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Install arch-go (pinned)
+        run: go install github.com/arch-go/arch-go/v2@v2.1.2
+      - name: Clean sample passes
+        run: go vet ./... && arch-go
+      - name: Injected violation fails
+        run: |
+          mkdir -p internal/domain/pricing
+          cat > internal/domain/pricing/pricing.go <<'EOF'
+          package pricing
+
+          import "example.com/shop/internal/infrastructure"
+
+          // Leak deliberately breaks the architecture rule.
+          var Leak = infrastructure.NewInMemoryOrderRepository
+          EOF
+          if arch-go > out.txt 2>&1; then cat out.txt; echo "expected a failure"; exit 1; fi
+          cat out.txt

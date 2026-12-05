@@ -9,7 +9,7 @@ Run from the repository root with the virtualenv active.
 
 - Setup: `python -m pip install -r requirements-dev.txt && npm ci`
 - Format: `ruff format scripts/lib tests`
-- Lint: `ruff check scripts/lib tests && shellcheck install.sh scripts/maikit scripts/*.sh`
+- Lint: `ruff check scripts/lib tests && shellcheck -x install.sh scripts/maikit scripts/*.sh`
 - Test: `python -m pytest -q`
 - Architecture: `PYTHONPATH=scripts/lib lint-imports`
 - All checks on this repo: `pre-commit run --all-files`

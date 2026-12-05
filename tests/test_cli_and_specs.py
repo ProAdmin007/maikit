@@ -112,3 +112,9 @@ def test_archive_moves_finished_change(spec_project: Project):
     assert res.code == 0, res.output
     assert not (spec_project.root / "specs/changes/add-export").exists()
     assert (spec_project.root / "specs/changes/archive/2026-12-05-add-export/spec.md").is_file()
+
+
+def test_generated_files_use_lf_line_endings(spec_project: Project):
+    spec_project.maikit("spec", "new", "add-export")
+    for name in ("proposal.md", "spec.md", "tasks.md"):
+        assert b"\r" not in (spec_project.root / "specs/changes/add-export" / name).read_bytes()

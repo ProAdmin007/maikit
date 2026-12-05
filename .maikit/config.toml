@@ -4,7 +4,7 @@
 [commands]
 setup = "python -m pip install -r requirements-dev.txt && npm ci"
 format = "ruff format scripts/lib tests"
-lint = "ruff check scripts/lib tests && shellcheck install.sh scripts/maikit scripts/*.sh"
+lint = "ruff check scripts/lib tests && shellcheck -x install.sh scripts/maikit scripts/*.sh"
 test = "python -m pytest -q"
 test_fast = "python -m pytest -q -x -m 'not slow'"
 arch = "PYTHONPATH=scripts/lib lint-imports"
@@ -15,7 +15,7 @@ run = ["ruff format {file}", "ruff check --fix {file}"]
 
 [[on_edit]]
 pattern = "*.sh"
-run = ["shellcheck {file}"]
+run = ["shellcheck -x {file}"]
 
 [adr]
 dir = "docs/adr"

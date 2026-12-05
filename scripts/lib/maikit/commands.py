@@ -14,6 +14,7 @@ from pathlib import Path
 from maikit.core import CONFIG_REL, Report, find_bash, find_root, glob_match, is_excluded, load_config, run_shell, tail
 
 NOT_FOUND = 127
+BATCH = 100
 
 
 def relative_to_root(root: Path, name: str) -> str | None:
@@ -77,17 +78,32 @@ def on_edit_main(argv: list[str]) -> int:
     root = find_root()
     cfg = load_config(root)
     report = Report("on-edit")
-    count = 0
+    rels = []
     for name in args.files:
         rel = relative_to_root(root, name)
-        if rel is None or is_excluded(rel, cfg["exclude"]) or not (root / rel).is_file():
-            continue
-        for command, code, output in run_on_edit(root, cfg, rel, None):
-            count += 1
-            if code == NOT_FOUND:
-                report.error(rel, f"`{command}`: command not found.", "Install the project's tools (commands.setup).")
-            elif code != 0:
-                report.error(
-                    rel, f"`{command}` exited with {code}:\n{tail(output, 30)}", f"Fix {rel} and commit again."
-                )
-    return report.finish(f"{count} command(s)")
+        if rel is not None and not is_excluded(rel, cfg["exclude"]) and (root / rel).is_file():
+            rels.append(rel)
+    # Batch files per command template ({file} receives up to BATCH files) to keep
+    # `pre-commit run --all-files` fast on large repositories.
+    count = 0
+    for entry in cfg["on_edit"]:
+        matching = [rel for rel in rels if glob_match(rel, entry["pattern"])]
+        for start in range(0, len(matching), BATCH):
+            chunk = matching[start : start + BATCH]
+            quoted = " ".join(shlex.quote(rel) for rel in chunk)
+            label = chunk[0] if len(chunk) == 1 else f"{len(chunk)} {entry['pattern']} file(s)"
+            for template in entry["run"]:
+                command = template.replace("{file}", quoted)
+                code, output = run_shell(command, cwd=root)
+                count += 1
+                if code == NOT_FOUND:
+                    report.error(
+                        label, f"`{template}`: command not found.", "Install the project's tools (commands.setup)."
+                    )
+                elif code != 0:
+                    report.error(
+                        label,
+                        f"`{template}` exited with {code}:\n{tail(output, 30)}",
+                        "Fix the reported problems and commit again.",
+                    )
+    return report.finish(f"{count} command run(s)")

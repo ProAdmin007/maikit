@@ -43,6 +43,15 @@ def test_on_edit_runs_only_matching_commands(project: Project):
     assert project.read("log.txt").strip() == "checked src/a.py"
 
 
+def test_on_edit_batches_files_per_command(project: Project):
+    project.config('[[on_edit]]\npattern = "*.py"\nrun = ["echo {file} >> log.txt"]\n')
+    for name in ("a.py", "b.py", "c.py"):
+        project.write(name, "x = 1\n")
+    res = project.maikit("on-edit", "a.py", "b.py", "c.py")
+    assert res.code == 0, res.output
+    assert project.read("log.txt").strip() == "a.py b.py c.py"
+
+
 def test_on_edit_failure_and_missing_tool(project: Project):
     project.config('[[on_edit]]\npattern = "*.py"\nrun = ["false", "no-such-tool-xyz {file}"]\n')
     project.write("a.py", "x = 1\n")

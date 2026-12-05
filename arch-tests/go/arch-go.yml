@@ -1,0 +1,13 @@
+# Architecture rules checked by arch-go v2.1.2 (`arch-go` in this directory).
+# On failure arch-go names the rule and the offending package; the fix is always:
+# define an interface in domain and implement it in infrastructure (architecture ADR).
+version: 1
+threshold:
+  compliance: 100
+  coverage: 0
+dependenciesRules:
+  - package: "**.domain.**"
+    shouldNotDependsOn:
+      internal:
+        - "**.infrastructure.**"
+        - "**.cmd.**"

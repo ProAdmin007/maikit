@@ -21,7 +21,9 @@ The check SHALL fail when jscpd reports a duplicated-lines percentage above
 
 ### Requirement: Configurable scope
 
-`paths`, `ignore`, `min_tokens`, `min_lines` and `max_percentage` SHALL be configurable.
+`paths`, `ignore`, `formats`, `min_tokens`, `min_lines` and `max_percentage` SHALL be configurable.
+`formats` defaults to programming languages only: duplicated documentation or data files
+SHALL NOT dilute or inflate the percentage.
 
 #### Scenario: generated code ignored
 - GIVEN the copy lives in generated/ and `ignore = ["generated/**"]`
@@ -34,3 +36,4 @@ When jscpd is missing or fails, the check SHALL fail with installation instructi
 
 ## Changes
 - check-duplication
+- quick path: measure code formats only (found while installing into examples/)

@@ -323,6 +323,7 @@ echo
 copy_tree scripts .maikit/scripts
 place .maikit/VERSION "$VERSION"
 place .maikit/config.toml "$(render templates/maikit/config.toml.tmpl)"
+copy templates/maikit/ruff.toml .maikit/ruff.toml
 for lang in $LANGS; do
   copy_tree "arch-tests/$lang" ".maikit/arch-tests/$lang"
 done

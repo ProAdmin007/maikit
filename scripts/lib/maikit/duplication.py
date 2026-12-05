@@ -70,6 +70,8 @@ def main(argv: list[str]) -> int:
             f"--min-lines {int(opts['min_lines'])}",
             f"--ignore {shlex.quote(ignores)}",
         ]
+        if opts["formats"]:
+            command.append(f"--format {shlex.quote(','.join(opts['formats']))}")
         pattern = _include_pattern(list(opts["paths"]))
         if pattern:
             command.append(f"--pattern {shlex.quote(pattern)}")

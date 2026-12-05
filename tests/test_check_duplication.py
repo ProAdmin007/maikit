@@ -59,6 +59,14 @@ def test_threshold_paths_and_ignore_are_configurable(project: Project):
     assert project.script("check-duplication.sh").code == 0
 
 
+def test_duplicated_documentation_does_not_count(project: Project):
+    project.write("src/a.js", unique(1))
+    fenced = "```js\n" + BLOCK + "```\n"
+    project.write("docs/a.md", fenced)
+    project.write("docs/b.md", fenced)
+    assert project.script("check-duplication.sh").code == 0
+
+
 def test_broken_jscpd_command_explains_install(project: Project):
     project.write("src/a.js", BLOCK)
     res = project.script("check-duplication.sh", env={"MAIKIT_JSCPD": "definitely-not-jscpd"})

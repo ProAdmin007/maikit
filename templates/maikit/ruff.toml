@@ -1,0 +1,12 @@
+# Ruff settings for maikit's own files under .maikit/ (written by install.sh).
+# Ruff applies the nearest config file to each file, so your project's ruff settings
+# do not apply to kit code, and these settings do not apply to yours.
+line-length = 120
+target-version = "py311"
+src = ["scripts/lib", "arch-tests/python/src"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S110", "BLE"]
+
+[lint.isort]
+known-first-party = ["maikit", "shop"]

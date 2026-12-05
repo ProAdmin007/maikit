@@ -59,5 +59,11 @@ home directory as targets.
 - GIVEN a target inside a parent directory with other content
 - WHEN install.sh runs
 
+### Requirement: Kit code is isolated from project linters
+
+The installer SHALL write `.maikit/ruff.toml` so that a project's ruff settings do not apply to
+kit files under `.maikit/`.
+
 ## Changes
 - installer
+- quick path: .maikit/ruff.toml (found while installing into examples/)

@@ -135,6 +135,7 @@ def pre_bash(data: dict, cfg: dict) -> int:
                 verdict = _check_push(args, protected)
         if verdict:
             reason, fix = verdict
+            fix = fix.replace("\n", "\n       ")
             print(f"maikit blocked this command: {reason}\n  Fix: {fix}", file=sys.stderr)
             return BLOCK
     reasons = [r for seg in _segments(command) if (r := _ask_reason(seg))]

@@ -94,6 +94,20 @@
   details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin-bottom:10px; }
   summary { cursor:pointer; font-weight:600; }
   details p { color:var(--muted); margin:10px 0 0; }
+  .tabs > input { position:absolute; opacity:0; pointer-events:none; }
+  .tabs .tablist { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .tabs .tablist label { cursor:pointer; padding:10px 18px; border-radius:999px; border:1px solid var(--line);
+                         color:var(--muted); font-weight:600; font-size:15px; }
+  .tabs .panel { display:none; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 24px 20px; }
+  .tabs .panel h3 { font-size:17px; margin:18px 0 4px; }
+  .tabs .panel p, .tabs .panel li { color:#c9d1e3; font-size:16px; }
+  .tabs .panel ol, .tabs .panel ul { padding-left:22px; margin:6px 0; }
+  .tabs .panel pre { margin:10px 0; }
+  #lv-mgr:checked ~ .tablist label[for=lv-mgr], #lv-jr:checked ~ .tablist label[for=lv-jr],
+  #lv-sr:checked ~ .tablist label[for=lv-sr] { background:#4f46e5; border-color:#4f46e5; color:#fff; }
+  #lv-mgr:focus-visible ~ .tablist label[for=lv-mgr], #lv-jr:focus-visible ~ .tablist label[for=lv-jr],
+  #lv-sr:focus-visible ~ .tablist label[for=lv-sr] { outline:2px solid var(--accent); outline-offset:2px; }
+  #lv-mgr:checked ~ #panel-mgr, #lv-jr:checked ~ #panel-jr, #lv-sr:checked ~ #panel-sr { display:block; }
   footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; }
 </style>
 </head>
@@ -103,6 +117,7 @@
     <a class="brand" href="./">maikit</a>
     <nav>
       <a href="#how">How it works</a>
+      <a href="#levels">For your role</a>
       <a href="#quickstart">Quickstart</a>
       <a href="#faq">FAQ</a>
       <a href="https://github.com/ProAdmin007/maikit">GitHub</a>
@@ -143,6 +158,127 @@
           <code>/explain-change</code>, and outcome metrics instead of lines of code.</p></div>
         <div class="card"><h3>Python, TS/JS, Java, .NET, Go</h3><p>The installer detects your languages, never overwrites
           files, and upgrades only its own files with <code>--upgrade</code>.</p></div>
+      </div>
+    </section>
+
+    <section id="levels">
+      <h2>How it works, explained at three levels</h2>
+      <div class="tabs">
+        <input type="radio" name="level" id="lv-mgr" checked>
+        <input type="radio" name="level" id="lv-jr">
+        <input type="radio" name="level" id="lv-sr">
+        <div class="tablist">
+          <label for="lv-mgr">IT manager</label>
+          <label for="lv-jr">Junior developer</label>
+          <label for="lv-sr">Senior developer</label>
+        </div>
+
+        <div class="panel" id="panel-mgr">
+          <h3>The problem</h3>
+          <p>AI agents make code cheap to write, not cheap to own. Without guardrails you get code nobody on the team
+            understands, more duplication, eroding architecture and errors that are silently swallowed. The bill arrives
+            later, as rework and incidents.</p>
+          <h3>What maikit does</h3>
+          <p>It writes the team's rules into the repository and lets machines enforce them at four gates: while the
+            agent works, at every commit, in CI, and in a human pull request review. Every feature or fix links to a
+            short written spec or decision, so you can always see <em>why</em> code changed.</p>
+          <h3>What you get</h3>
+          <ul>
+            <li>The same quality bar for every developer and every AI tool (Claude Code, Codex, Cursor, Copilot).</li>
+            <li>An audit trail: specs and architecture decision records (ADRs) live next to the code.</li>
+            <li>Onboarding material as a by-product: new people read the decisions instead of guessing.</li>
+          </ul>
+          <h3>Cost and risk</h3>
+          <ul>
+            <li>About one afternoon to install per repository, then a few weeks to get used to the workflow.</li>
+            <li>Open source (MIT), no SaaS, no accounts, no licence fees. Checks run on developer machines and in your own
+              CI; no code leaves your environment.</li>
+            <li>Easy to remove: delete <code>.maikit/</code>; the specs and decisions stay as documentation.</li>
+          </ul>
+          <h3>What to measure</h3>
+          <p>Rework rate, change failure rate and how often the spec is skipped; not lines of code or the share of
+            AI-written code. See <a href="https://github.com/ProAdmin007/maikit/blob/main/docs/metrics.md">metrics</a>.</p>
+          <h3>What it does not do</h3>
+          <p>It is not a security product and it does not replace review. Turn on branch protection on the server: that
+            is the gate nobody can skip.</p>
+        </div>
+
+        <div class="panel" id="panel-jr">
+          <h3>Read first</h3>
+          <p><code>AGENTS.md</code> (the exact commands and what is forbidden) and <code>specs/constitution.md</code>
+            (the principles). Your AI agent reads the same files.</p>
+          <h3>A new feature</h3>
+          <ol>
+            <li><code>.maikit/scripts/maikit spec new &lt;id&gt;</code> (in Claude Code: <code>/spec-new</code>).</li>
+            <li>Fill <code>specs/changes/&lt;id&gt;/</code>: <code>proposal.md</code> (why), <code>spec.md</code>
+              (scenarios: GIVEN / WHEN / THEN), <code>tasks.md</code> (small steps). Get it reviewed before you write code.</li>
+            <li>Build it task by task. Every scenario gets a test.</li>
+          </ol>
+          <h3>A small bug fix</h3>
+          <p>No spec needed. Put a line in the commit message: <code>Quick-path: off-by-one in the page counter</code>.</p>
+          <h3>What happens automatically</h3>
+          <ul>
+            <li>You or the agent edit a file: it is formatted and linted right away (Claude Code).</li>
+            <li>The agent wants to stop: the fast tests run first.</li>
+            <li>You commit: secrets scan, lint, error-masking, duplication and AGENTS.md checks run, and the commit
+              message must name a spec, an ADR or a quick path.</li>
+            <li>You open a pull request: the template asks you to explain the change in your own words. CI runs everything again.</li>
+          </ul>
+<pre>feat: export orders as CSV
+
+Spec: specs/changes/order-export</pre>
+          <h3>When something fails</h3>
+          <p>Read the <code>Fix:</code> line: it says exactly what to do. Do not use <code>--no-verify</code> and do not
+            weaken a test or rule: CI runs the same checks and fails anyway.</p>
+          <h3>When a command is blocked</h3>
+          <p>It was destructive (force push to <code>main</code>, <code>rm -rf /</code>). Commands that throw away local
+            work (<code>git reset --hard</code>, <code>git clean -f</code>) ask you first.</p>
+          <h3>When you disagree with the architecture</h3>
+          <p>Propose a change instead of working around it: <code>.maikit/scripts/maikit adr new "&lt;title&gt;"</code>.</p>
+        </div>
+
+        <div class="panel" id="panel-sr">
+          <h3>One source of truth</h3>
+          <p><code>.maikit/config.toml</code> holds the commands (<code>setup</code>, <code>format</code>, <code>lint</code>,
+            <code>test</code>, <code>test_fast</code>, <code>arch</code>), the per-file <code>[[on_edit]]</code> rules and
+            every threshold. Hooks, pre-commit and CI all read it, and <code>check-agents-md</code> fails when
+            <code>AGENTS.md</code> lists different commands, so the instructions and the gates cannot drift apart.</p>
+          <h3>Defence in depth</h3>
+          <table>
+            <tr><th>Layer</th><th>Runs for</th><th>Can be skipped?</th></tr>
+            <tr><td>Claude Code hooks</td><td>Claude Code only, on every edit and stop</td><td>yes; fast feedback, not a boundary</td></tr>
+            <tr><td>pre-commit</td><td>every tool and human, locally</td><td>yes (<code>--no-verify</code>)</td></tr>
+            <tr><td>CI</td><td>every push and pull request</td><td>no, once checks are required</td></tr>
+            <tr><td>Branch protection</td><td>the server</td><td>no</td></tr>
+          </table>
+          <h3>Hooks</h3>
+          <p><code>PreToolUse</code> on Bash splits the command into segments and recurses into <code>bash -c</code>,
+            <code>eval</code>, <code>$(...)</code> and backticks (up to 4 levels); exit 2 blocks and feeds the reason and
+            <code>Fix:</code> back to the agent, a <code>permissionDecision: "ask"</code> asks the human.
+            <code>PostToolUse</code> runs the matching <code>on_edit</code> commands on the edited file and returns their
+            output on failure. <code>Stop</code> runs <code>test_fast</code> once and honours <code>stop_hook_active</code>
+            to avoid loops. Hooks run local tools only and never download anything.</p>
+          <h3>Checks</h3>
+          <p>Bash entry points over a Python 3.11 standard-library package (no dependencies to install), every failure
+            printing a <code>Fix:</code> line. Error masking uses the AST for Python and patterns for other languages; the
+            baseline keys findings on file, problem and normalised code (with counts), not on line numbers. Duplication
+            uses pinned jscpd on code formats only; skipped locally without Node.js, mandatory when <code>CI</code> is set.</p>
+          <h3>Traceability and decisions</h3>
+          <p><code>check-spec-links</code> validates commit ranges and PR bodies: <code>feat</code>/<code>fix</code>/<code>refactor</code>/<code>perf</code>
+            need <code>Spec:</code>, <code>ADR-NNNN</code> or a <code>Quick-path:</code> (diffs up to 100 lines).
+            <code>check-adr</code> enforces the status lifecycle, requires superseded ADRs to link to an accepted successor
+            that links back, and rejects references to superseded ADRs from AGENTS.md, the constitution and current specs.</p>
+          <h3>Architecture as tests</h3>
+          <p><code>commands.arch</code> runs import-linter, dependency-cruiser, ArchUnit, NetArchTest or arch-go; each
+            rule's message names the ADR it enforces. Changing a rule means changing an ADR.</p>
+          <h3>Ownership model</h3>
+          <p>Files in <code>.maikit/</code> belong to the kit and are replaced by <code>install.sh --upgrade</code>.
+            AGENTS.md, ADRs, specs, <code>config.toml</code> and the baseline belong to the team and are never
+            overwritten; conflicts are written as <code>*.kit-new</code>.</p>
+          <h3>Known limits</h3>
+          <p>The Bash hook does not read scripts that a command executes; non-Python error masking is pattern-based;
+            metrics are recommended, not computed.</p>
+        </div>
       </div>
     </section>
 

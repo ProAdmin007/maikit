@@ -42,6 +42,127 @@ maikit's answer: **enforcement over instruction**, and **instructions short enou
 
 Details: [docs/concepts.md](docs/concepts.md).
 
+## How it works, explained at three levels
+
+<details>
+<summary><strong>For IT managers: what it does, what it costs, what it does not do</strong></summary>
+
+**The problem.** AI agents make code cheap to write, not cheap to own. Without guardrails you get
+code nobody on the team understands, more duplication, eroding architecture and errors that are
+silently swallowed. The bill arrives later, as rework and incidents.
+
+**What maikit does.** It writes the team's rules into the repository and lets machines enforce
+them at four gates: while the agent works, at every commit, in CI, and in a human pull request
+review. Every feature or fix links to a short written spec or decision, so you can always see
+*why* code changed.
+
+**What you get.**
+- The same quality bar for every developer and every AI tool (Claude Code, Codex, Cursor, Copilot).
+- An audit trail: specs and architecture decision records (ADRs) live next to the code.
+- Onboarding material as a by-product: new people read the decisions instead of guessing.
+
+**Cost and risk.**
+- About one afternoon to install per repository, then a few weeks to get used to the workflow.
+- Open source (MIT), no SaaS, no accounts, no licence fees. Checks run on developer machines and
+  in your own CI; no code leaves your environment.
+- Easy to remove: delete `.maikit/`; the specs and decisions stay as documentation.
+
+**What to measure.** Rework rate, change failure rate and how often the spec is skipped; not lines
+of code or the share of AI-written code. See [docs/metrics.md](docs/metrics.md).
+
+**What it does not do.** It is not a security product and it does not replace review. Turn on
+branch protection on the server: that is the gate nobody can skip.
+
+</details>
+
+<details>
+<summary><strong>For junior developers: your day with maikit</strong></summary>
+
+**Read first:** `AGENTS.md` (the exact commands and what is forbidden) and
+`specs/constitution.md` (the principles). Your AI agent reads the same files.
+
+**A new feature.**
+1. `.maikit/scripts/maikit spec new <id>` (in Claude Code: `/spec-new`).
+2. Fill `specs/changes/<id>/`: `proposal.md` (why), `spec.md` (scenarios: GIVEN / WHEN / THEN),
+   `tasks.md` (small steps). Get it reviewed before you write code.
+3. Build it task by task. Every scenario gets a test.
+
+**A small bug fix.** No spec needed. Put a line in the commit message:
+`Quick-path: off-by-one in the page counter`.
+
+**What happens automatically.**
+- You or the agent edit a file: it is formatted and linted right away (Claude Code).
+- The agent wants to stop: the fast tests run first.
+- You commit: secrets scan, lint, error-masking, duplication and AGENTS.md checks run, and the
+  commit message must name a spec, an ADR or a quick path:
+  ```text
+  feat: export orders as CSV
+
+  Spec: specs/changes/order-export
+  ```
+- You open a pull request: the template asks you to explain the change in your own words. CI runs
+  everything again.
+
+**When something fails,** read the `Fix:` line: it says exactly what to do. Do not use
+`--no-verify` and do not weaken a test or rule: CI runs the same checks and fails anyway.
+
+**When a command is blocked,** it was destructive (force push to `main`, `rm -rf /`). Commands
+that throw away local work (`git reset --hard`, `git clean -f`) ask you first.
+
+**When you disagree with the architecture,** propose a change instead of working around it:
+`.maikit/scripts/maikit adr new "<title>"`.
+
+</details>
+
+<details>
+<summary><strong>For senior developers: the mechanics and the design choices</strong></summary>
+
+**One source of truth.** `.maikit/config.toml` holds the commands (`setup`, `format`, `lint`,
+`test`, `test_fast`, `arch`), the per-file `[[on_edit]]` rules and every threshold. Hooks,
+pre-commit and CI all read it, and `check-agents-md` fails when `AGENTS.md` lists different
+commands, so the instructions and the gates cannot drift apart.
+
+**Defence in depth.** The same checks run at four layers with different guarantees:
+
+| Layer | Runs for | Can be skipped? |
+|---|---|---|
+| Claude Code hooks | Claude Code only, on every edit and stop | yes; fast feedback, not a boundary |
+| pre-commit | every tool and human, locally | yes (`--no-verify`) |
+| CI (`ai-quality-gates.yml`) | every push and PR | no, once checks are required |
+| Branch protection | the server | no |
+
+**Hooks.** `PreToolUse` on Bash splits the command into segments and recurses into `bash -c`,
+`eval`, `$(...)` and backticks (up to 4 levels); exit 2 blocks and feeds the reason and `Fix:`
+back to the agent, a `permissionDecision: "ask"` asks the human. `PostToolUse` runs the matching
+`on_edit` commands on the edited file and returns their output on failure. `Stop` runs
+`test_fast` once and honours `stop_hook_active` to avoid loops. Hooks run local tools only and
+never download anything.
+
+**Checks.** Bash entry points over a Python 3.11 standard-library package (no dependencies to
+install), every failure printing a `Fix:` line. Error masking uses the AST for Python and patterns
+for other languages; the baseline keys findings on file, problem and normalised code (with counts),
+not on line numbers, so moving code does not break it. Duplication uses pinned jscpd on code
+formats only; it is skipped locally without Node.js and mandatory when `CI` is set.
+
+**Traceability and decisions.** `check-spec-links` validates commit ranges and PR bodies:
+`feat`/`fix`/`refactor`/`perf` need `Spec:`, `ADR-NNNN` or a `Quick-path:` (diffs up to 100
+lines). `check-adr` enforces the status lifecycle, requires superseded ADRs to link to an accepted
+successor that links back, and rejects references to superseded ADRs from `AGENTS.md`, the
+constitution and current specs.
+
+**Architecture as tests.** `commands.arch` runs import-linter, dependency-cruiser, ArchUnit,
+NetArchTest or arch-go; each rule's message names the ADR it enforces. Changing a rule means
+changing an ADR.
+
+**Ownership model.** Files in `.maikit/` belong to the kit and are replaced by
+`install.sh --upgrade`. `AGENTS.md`, ADRs, specs, `config.toml` and the baseline belong to the team
+and are never overwritten; conflicts are written as `*.kit-new`.
+
+**Known limits.** The Bash hook does not read scripts that a command executes; non-Python error
+masking is pattern-based; metrics are recommended, not computed.
+
+</details>
+
 ## Quickstart
 
 Requirements: bash (Git Bash on Windows), git and Python 3.11+. Node.js is optional locally (it

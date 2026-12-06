@@ -1,4 +1,4 @@
-<h1 align="center">maikit</h1>
+<h1 align="center">maikit: guardrails for AI coding agents</h1>
 
 <p align="center"><strong>Keep AI-generated code maintainable: short rules for agents, specs and decisions humans can read, and checks that cannot be skipped.</strong></p>
 
@@ -13,8 +13,11 @@
   <img src="docs/assets/maikit-overview.svg" alt="maikit: five layers (rules for agents, specs, decisions, enforcement, humans and metrics) and the gates every change passes: hooks, pre-commit, CI and human review" width="100%">
 </p>
 
-maikit is a small, tool-independent kit you install into a repository so that code written with
-AI agents (Claude Code, Codex, Cursor, Copilot, Gemini CLI, ...) stays maintainable:
+maikit is a small, open-source, tool-independent kit you install into a repository so that code
+written with AI coding agents (Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI, ...)
+stays maintainable. It combines a checked `AGENTS.md`, spec-driven development, architecture
+decision records (ADRs), architecture tests and AI quality gates in Claude Code hooks, pre-commit
+and GitHub Actions, for Python, TypeScript/JavaScript, Java, .NET and Go:
 
 - agents get **short, specific rules and context**, so they write code that fits the existing
   architecture and conventions;
@@ -106,6 +109,26 @@ violation, an empty catch, duplicated code and an oversized AGENTS.md are each c
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 Development: `pip install -r requirements-dev.txt && npm ci`, then `python -m pytest -q`.
+
+## FAQ
+
+**How do I keep AI-generated code maintainable?**
+Give agents short, specific rules instead of long generic ones, make every change trace back to a
+spec or decision, and enforce what must hold with deterministic checks (hooks, pre-commit, CI)
+instead of instructions. That is what maikit installs.
+
+**What should go in AGENTS.md?**
+Only what an agent cannot learn from the code: exact commands, forbidden patterns, and where specs
+and ADRs live. No repository overview. `check-agents-md` keeps it under 80 lines and in sync with
+the commands CI runs.
+
+**Does it work with Cursor, Copilot and Codex, or only Claude Code?**
+All of them. They read `AGENTS.md` (Cursor and Copilot via a pointer file); pre-commit and CI
+enforce the same rules for every tool. Claude Code additionally gets hooks that check each edit.
+
+**Can I add it to an existing codebase?**
+Yes. The installer never overwrites files, and a baseline accepts existing swallowed errors so only
+new ones fail. See the [adoption guide](docs/adoption-guide.md).
 
 ## Limitations
 

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>maikit: guardrails for AI coding agents (AGENTS.md, specs, ADRs, quality gates)</title>
+<meta name="description" content="maikit is an open-source kit that keeps AI-generated code maintainable: a checked AGENTS.md, spec-driven development, ADRs, architecture tests and quality gates in Claude Code hooks, pre-commit and CI. Works with Claude Code, Codex, Cursor and Copilot.">
+<link rel="canonical" href="https://proadmin007.github.io/maikit/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0b1120">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="maikit">
+<meta property="og:title" content="maikit: guardrails for AI coding agents">
+<meta property="og:description" content="Keep AI-generated code maintainable: short rules for agents, specs and decisions humans can read, and checks that cannot be skipped.">
+<meta property="og:url" content="https://proadmin007.github.io/maikit/">
+<meta property="og:image" content="https://proadmin007.github.io/maikit/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="maikit: five layers and the gates every change passes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="maikit: guardrails for AI coding agents">
+<meta name="twitter:description" content="A checked AGENTS.md, specs, ADRs, architecture tests and quality gates for Claude Code, Codex, Cursor and Copilot.">
+<meta name="twitter:image" content="https://proadmin007.github.io/maikit/social-preview.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='19' fill='white' text-anchor='middle'%3Em%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "maikit",
+  "description": "Open-source kit that keeps AI-generated code maintainable: a checked AGENTS.md, spec-driven development, architecture decision records, architecture tests and quality gates in Claude Code hooks, pre-commit and CI.",
+  "url": "https://proadmin007.github.io/maikit/",
+  "codeRepository": "https://github.com/ProAdmin007/maikit",
+  "license": "https://opensource.org/licenses/MIT",
+  "programmingLanguage": ["Python", "Shell"],
+  "runtimePlatform": "Python 3.11+, bash",
+  "version": "0.1.0",
+  "keywords": "AI coding agents, AGENTS.md, Claude Code, Codex, Cursor, GitHub Copilot, spec-driven development, ADR, architecture tests, pre-commit, code quality",
+  "author": {"@type": "Person", "name": "ProAdmin007", "url": "https://github.com/ProAdmin007"}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do I keep AI-generated code maintainable?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Give agents short, specific rules instead of long generic ones, make every change trace back to a spec or decision, and enforce what must hold with deterministic checks (hooks, pre-commit, CI) instead of instructions. That is what maikit installs."}},
+    {"@type": "Question", "name": "What should go in AGENTS.md?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Only what an agent cannot learn from the code: exact commands, forbidden patterns, and where specs and ADRs live. No repository overview. maikit's check-agents-md keeps it under 80 lines and in sync with the commands CI runs."}},
+    {"@type": "Question", "name": "Does maikit work with Cursor, Copilot and Codex, or only Claude Code?",
+     "acceptedAnswer": {"@type": "Answer", "text": "All of them. They read AGENTS.md (Cursor and Copilot via a pointer file); pre-commit and CI enforce the same rules for every tool. Claude Code additionally gets hooks that check each edit."}},
+    {"@type": "Question", "name": "Can I add maikit to an existing codebase?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. The installer never overwrites files, and a baseline accepts existing swallowed errors so only new ones fail."}}
+  ]
+}
+</script>
+<style>
+  :root { --bg:#0b1120; --bg2:#16213a; --card:#111a2e; --line:#26324d; --text:#e5e9f2; --muted:#9aa6bf;
+          --accent:#818cf8; --green:#34d399; --red:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text);
+         background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed; }
+  a { color:var(--accent); }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 24px; }
+  header.top { display:flex; justify-content:space-between; align-items:center; padding:20px 0; }
+  header.top .brand { font-weight:800; font-size:20px; color:var(--text); text-decoration:none; }
+  header.top nav a { color:var(--muted); text-decoration:none; margin-left:20px; font-size:15px; }
+  header.top nav a:hover { color:var(--text); }
+  .hero { padding:56px 0 32px; text-align:center; }
+  .hero h1 { font-size:clamp(34px,5vw,54px); line-height:1.1; margin:0 0 16px; letter-spacing:-0.02em; }
+  .hero p.lead { font-size:20px; color:var(--muted); max-width:720px; margin:0 auto 28px; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:10px; font-weight:600; text-decoration:none; margin:4px; }
+  .btn.primary { background:#4f46e5; color:#fff; }
+  .btn.ghost { border:1px solid var(--line); color:var(--text); }
+  .hero img { width:100%; height:auto; margin-top:40px; border-radius:14px; border:1px solid var(--line); }
+  @media (max-width:640px) {
+    header.top nav a:not(:last-child) { display:none; }
+    .hero p.lead { font-size:18px; }
+    th, td { padding:8px 6px; }
+  }
+  section { padding:40px 0; }
+  h2 { font-size:28px; margin:0 0 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:18px; }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  pre { background:#05080f; border:1px solid var(--line); border-radius:12px; padding:18px 20px; overflow-x:auto;
+        font:14px/1.6 ui-monospace,"Cascadia Code",Consolas,monospace; }
+  .err { color:var(--red); } .fix { color:var(--green); } .dim { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  code { font-family:ui-monospace,"Cascadia Code",Consolas,monospace; font-size:0.92em; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin-bottom:10px; }
+  summary { cursor:pointer; font-weight:600; }
+  details p { color:var(--muted); margin:10px 0 0; }
+  footer { padding:40px 0 60px; color:var(--muted); font-size:14px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./">maikit</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/ProAdmin007/maikit">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Guardrails for AI coding agents</h1>
+      <p class="lead">maikit keeps AI-generated code maintainable: short rules for agents, specs and decisions humans
+        can read, and checks that cannot be skipped. For Claude Code, Codex, Cursor and GitHub Copilot.</p>
+      <a class="btn primary" href="https://github.com/ProAdmin007/maikit">View on GitHub</a>
+      <a class="btn ghost" href="https://github.com/ProAdmin007/maikit/blob/main/docs/adoption-guide.md">Adoption guide</a>
+      <img src="maikit-overview.svg" width="1200" height="560"
+           alt="maikit: five layers (rules for agents, specs, decisions, enforcement, humans and metrics) and the gates every change passes: hooks, pre-commit, CI and human review">
+    </section>
+
+    <section id="why">
+      <h2>Why maikit</h2>
+      <p>Teams that build with AI agents hit the same wall: code grows faster than people understand it, duplication
+        rises and refactoring falls, and agents quietly cross architecture boundaries. Instruction files alone do not fix
+        this: agents treat them as suggestions, and long generic ones cost more than they help. maikit's answer is
+        <strong>enforcement over instruction</strong>, and <strong>instructions short enough to matter</strong>.</p>
+    </section>
+
+    <section id="how">
+      <h2>Five layers</h2>
+      <div class="grid">
+        <div class="card"><h3>1. Rules for agents</h3><p>A checked <code>AGENTS.md</code> of at most 80 lines: exact commands,
+          forbidden patterns, where specs and ADRs live. <code>CLAUDE.md</code> imports it; Cursor and Copilot get pointers.</p></div>
+        <div class="card"><h3>2. Spec-driven development</h3><p>A constitution, change folders with testable GIVEN/WHEN/THEN
+          scenarios and tasks, current specs per capability, and a quick path for small fixes.</p></div>
+        <div class="card"><h3>3. Architecture decision records</h3><p>ADRs with an enforced status lifecycle. Superseded
+          decisions must link to their successor, so agents never apply outdated ones.</p></div>
+        <div class="card"><h3>4. Enforcement</h3><p>Claude Code hooks, pre-commit and a CI workflow, plus architecture tests
+          with import-linter, dependency-cruiser, ArchUnit, NetArchTest and arch-go.</p></div>
+        <div class="card"><h3>5. Humans and metrics</h3><p>A PR template that asks for an explanation in your own words,
+          <code>/explain-change</code>, and outcome metrics instead of lines of code.</p></div>
+        <div class="card"><h3>Python, TS/JS, Java, .NET, Go</h3><p>The installer detects your languages, never overwrites
+          files, and upgrades only its own files with <code>--upgrade</code>.</p></div>
+      </div>
+    </section>
+
+    <section id="checks">
+      <h2>What it checks</h2>
+      <table>
+        <tr><th>Check</th><th>Catches</th></tr>
+        <tr><td><code>check-agents-md</code></td><td>AGENTS.md over 80 lines, overview sections, dead links, commands that differ from what CI runs</td></tr>
+        <tr><td><code>check-adr</code></td><td>invalid status, superseded without a live successor, references to superseded ADRs</td></tr>
+        <tr><td><code>check-spec-links</code></td><td><code>feat</code>/<code>fix</code> commits and PRs without a spec or ADR link or a justified quick path</td></tr>
+        <tr><td><code>check-error-masking</code></td><td>empty <code>catch</code>/<code>except</code>, <code>.catch(() =&gt; {})</code>, <code>_ = err</code>, with an optional baseline</td></tr>
+        <tr><td><code>check-duplication</code></td><td>duplicated code above a threshold (pinned jscpd)</td></tr>
+        <tr><td>hooks</td><td>unformatted or unlinted edits, failing tests at stop, destructive commands, also inside <code>bash -c</code></td></tr>
+        <tr><td>architecture tests</td><td>domain importing infrastructure, broken layers</td></tr>
+      </table>
+      <p>Every failure says what is wrong and how to fix it, so an agent can act on it directly:</p>
+<pre><span class="dim">$</span> git commit -m "feat: export"
+<span class="err">ERROR commit message: does not link to a spec or ADR.</span>
+<span class="fix">  Fix: add 'Spec: specs/changes/&lt;id&gt;' or 'Quick-path: &lt;reason&gt;'.</span></pre>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quickstart</h2>
+      <p>Requirements: bash (Git Bash on Windows), git and Python 3.11+. Node.js is optional locally.</p>
+<pre>git clone --branch v0.1.0 https://github.com/ProAdmin007/maikit.git
+cd your-project
+../maikit/install.sh --dry-run   <span class="dim"># preview: detected languages and files</span>
+../maikit/install.sh             <span class="dim"># install (never overwrites; writes *.kit-new instead)</span>
+pip install pre-commit==4.7.0 &amp;&amp; pre-commit install
+pre-commit run --all-files</pre>
+    </section>
+
+    <section id="faq">
+      <h2>FAQ</h2>
+      <details open><summary>How do I keep AI-generated code maintainable?</summary>
+        <p>Give agents short, specific rules instead of long generic ones, make every change trace back to a spec or
+          decision, and enforce what must hold with deterministic checks (hooks, pre-commit, CI) instead of instructions.
+          That is what maikit installs.</p></details>
+      <details><summary>What should go in AGENTS.md?</summary>
+        <p>Only what an agent cannot learn from the code: exact commands, forbidden patterns, and where specs and ADRs
+          live. No repository overview. <code>check-agents-md</code> keeps it under 80 lines and in sync with the commands
+          CI runs.</p></details>
+      <details><summary>Does it work with Cursor, Copilot and Codex, or only Claude Code?</summary>
+        <p>All of them. They read <code>AGENTS.md</code> (Cursor and Copilot via a pointer file); pre-commit and CI enforce
+          the same rules for every tool. Claude Code additionally gets hooks that check each edit.</p></details>
+      <details><summary>Can I add it to an existing codebase?</summary>
+        <p>Yes. The installer never overwrites files, and a baseline accepts existing swallowed errors so only new ones
+          fail. See the <a href="https://github.com/ProAdmin007/maikit/blob/main/docs/adoption-guide.md">adoption guide</a>.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    maikit is MIT-licensed open source. <a href="https://github.com/ProAdmin007/maikit">Source on GitHub</a> ·
+    <a href="https://github.com/ProAdmin007/maikit/blob/main/CHANGELOG.md">Changelog</a> ·
+    <a href="https://ko-fi.com/proadmin007">Buy me a coffee</a>
+  </footer>
+</div>
+</body>
+</html>
